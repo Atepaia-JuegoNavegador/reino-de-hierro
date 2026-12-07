@@ -182,8 +182,16 @@ async function entrarJuego() {
     const { data: existing, error: searchError } = await db.from('players').select('*').eq('username', username).single();
     if (searchError && searchError.code !== 'PGRST116') { msgEl.textContent = 'Error de conexión.'; msgEl.className = 'msg error'; return; }
 
-    if (existing) {
+      if (existing) {
         currentPlayer = existing;
+        // Si el jugador no tiene coordenadas (cuenta vieja), asignarle una
+        if (currentPlayer.map_x === null || currentPlayer.map_x === undefined || 
+            currentPlayer.map_y === null || currentPlayer.map_y === undefined) {
+            const pos = await buscarPosicionLibre();
+            await db.from('players').update({ map_x: pos.x, map_y: pos.y }).eq('id', currentPlayer.id);
+            currentPlayer.map_x = pos.x;
+            currentPlayer.map_y = pos.y;
+        }
     } else {
         const pos = await buscarPosicionLibre();
         const { data: newPlayer, error: insertError } = await db.from('players').insert([{ username, map_x: pos.x, map_y: pos.y }]).select().single();
