@@ -21,6 +21,7 @@ let viajeIntervalo = null;
 let recursoLlegada = null;
 let viajeInicio = 0;
 let viajeDestino = null;
+let otrosJugadores = [];
 
 // ===== FRASES NARRATIVAS =====
 const frases = {
@@ -161,6 +162,7 @@ function mostrarSeccion(seccion) {
             mapCameraX = currentPlayer.map_x;
             mapCameraY = currentPlayer.map_y;
         }
+        await cargarOtrosJugadores();
         renderizarMapa();
     }
     if (seccion === 'combate') renderizarEnemigos();
@@ -240,6 +242,9 @@ async function entrarJuego() {
     mapCameraX = currentPlayer.map_x || 0;
     mapCameraY = currentPlayer.map_y || 0;
     
+	    // Cargar otros jugadores
+    await cargarOtrosJugadores();
+	
     // Recuperar viaje activo si existe
     await recuperarViajeActivo();
 }
@@ -696,7 +701,17 @@ function renderizarMapa() {
                 playerLabel.style.fontWeight = 'bold';
                 cell.appendChild(playerLabel);
             }
-            
+                        // Mostrar otros jugadores
+            const otroJugador = otrosJugadores.find(j => j.map_x === cellX && j.map_y === cellY);
+            if (otroJugador) {
+                cell.classList.add('otro-jugador');
+                const otroLabel = document.createElement('div');
+                otroLabel.textContent = otroJugador.username.substring(0, 3).toUpperCase();
+                otroLabel.style.fontWeight = 'bold';
+                otroLabel.style.fontSize = '0.5rem';
+                cell.title = otroJugador.username + ' (Nv.' + otroJugador.level + ')';
+                cell.appendChild(otroLabel);
+            }
             const resource = mapResources.find(r => r.x === cellX && r.y === cellY);
             if (resource) {
                 cell.classList.add('resource', resource.resource_type);
@@ -1416,5 +1431,15 @@ async function actualizarProgresoMision(tipo, valor) {
                 progress: nuevoProgreso,
                 completed: false
             }]);
+    }
+}
+async function cargarOtrosJugadores() {
+    const { data, error } = await db
+        .from('players')
+        .select('username, level, map_x, map_y')
+        .neq('id', currentPlayer.id);
+    
+    if (!error && data) {
+        otrosJugadores = data;
     }
 }

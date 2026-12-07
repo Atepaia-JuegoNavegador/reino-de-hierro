@@ -420,6 +420,15 @@ header {
     color: #1a1a1a;
     font-weight: bold;
 }
+.map-cell.otro-jugador {
+    background: #3498db;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+}
+.map-cell.otro-jugador:hover {
+    background: #2980b9;
+}
 .map-cell.resource { background: #27ae60; }
 .map-cell.resource.wood { background: #228B22; }
 .map-cell.resource.iron { background: #708090; }
