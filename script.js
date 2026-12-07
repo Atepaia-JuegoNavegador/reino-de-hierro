@@ -146,7 +146,7 @@ function statsTotales(player) {
 }
 
 // ===== NAVEGACIÓN POR MENÚ =====
-function mostrarSeccion(seccion) {
+async function mostrarSeccion(seccion) {
     document.querySelectorAll('.seccion').forEach(s => s.classList.add('hidden'));
     document.getElementById(`seccion-${seccion}`).classList.remove('hidden');
     
