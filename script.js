@@ -89,13 +89,14 @@ const LOGROS_DEF = [
 window.addEventListener('DOMContentLoaded', () => {
     canvas = document.getElementById('game-canvas');
     ctx = canvas.getContext('2d');
+    ajustarCanvas();
+    window.addEventListener('resize', ajustarCanvas);
     const savedUser = localStorage.getItem('supervivenciaUser');
     if (savedUser) {
         document.getElementById('username').value = savedUser;
         entrarJuego();
     }
 });
-
 async function entrarJuego() {
     const username = document.getElementById('username').value.trim();
     const msgEl = document.getElementById('login-msg');
@@ -133,6 +134,8 @@ async function entrarJuego() {
     actualizarPanelHerramientas();
     actualizarContadorLogros();
     iniciarLoops();
+	    mostrarMensaje('🌅 Bienvenido al mundo post-apocalíptico. Sobreviví.');
+    mostrarMensaje('💡 Usá WASD para moverte, E para recolectar, Q para atacar.');
 }
 
 function inicializarJuego() {
@@ -810,10 +813,27 @@ function actualizarUI() {
 }
 
 function mostrarMensaje(texto) {
-    const msgEl = document.getElementById('game-message');
-    msgEl.textContent = texto;
-    msgEl.classList.remove('hidden');
-    setTimeout(() => msgEl.classList.add('hidden'), 2500);
+    const logEl = document.getElementById('game-log');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    
+    const hora = `${String(gameState.time.hour).padStart(2, '0')}:${String(gameState.time.minute).padStart(2, '0')}`;
+    
+    if (texto.includes('🏆')) entry.classList.add('logro');
+    else if (texto.includes('⚔️') || texto.includes('💥')) entry.classList.add('combate');
+    else if (texto.includes('+') && (texto.includes('madera') || texto.includes('piedra') || texto.includes('comida'))) entry.classList.add('recurso');
+    else if (texto.includes('🐺')) entry.classList.add('ataque');
+    else entry.classList.add('sistema');
+    
+    entry.textContent = `[${hora}] ${texto}`;
+    logEl.appendChild(entry);
+    
+    // Mantener solo los últimos 50 mensajes
+    while (logEl.children.length > 50) {
+        logEl.removeChild(logEl.firstChild);
+    }
+    
+    logEl.scrollTop = logEl.scrollHeight;
 }
 
 async function guardarEstado() {
@@ -827,4 +847,11 @@ async function guardarEstado() {
 
 function cerrarSesion() {
     if (confirm('¿Salir?')) { guardarEstado(); localStorage.removeItem('supervivenciaUser'); location.reload(); }
+}
+function ajustarCanvas() {
+    const wrapper = document.querySelector('.canvas-wrapper');
+    if (!wrapper) return;
+    const size = Math.min(wrapper.clientWidth - 20, wrapper.clientHeight - 20, 700);
+    canvas.width = size;
+    canvas.height = size;
 }
