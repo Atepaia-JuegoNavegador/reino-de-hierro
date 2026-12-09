@@ -168,7 +168,6 @@ async function entrarJuego() {
     document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('player-name').textContent = username;
 
-    cargarSpritesTinyTown();
     setTimeout(() => { ajustarCanvas(); renderizarMapa(); }, 100);
     window.addEventListener('resize', () => { ajustarCanvas(); renderizarMapa(); });
 
@@ -1146,3 +1145,4 @@ async function guardarEstado() {
 function cerrarSesion() {
     if (confirm('¿Salir?')) { guardarEstado(); localStorage.removeItem('supervivenciaUser'); location.reload(); }
 }
+window.mostrarPaleta = mostrarPaleta;
