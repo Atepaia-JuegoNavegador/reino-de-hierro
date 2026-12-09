@@ -23,6 +23,7 @@ let recursoLlegada = null;
 let viajeInicio = 0;
 let viajeDestino = null;
 let jugadorSeleccionado = null;
+let farmeoActivo = null;
 
 // ===== FRASES NARRATIVAS =====
 const frases = {
@@ -210,6 +211,7 @@ async function entrarJuego() {
     mapCameraX = currentPlayer.map_x || 0;
     mapCameraY = currentPlayer.map_y || 0;
     await recuperarViajeActivo();
+	await recuperarFarmeoActivo();
 }
 
 function cerrarSesion() {
@@ -683,6 +685,8 @@ async function pelearGuardian() {
         currentPlayer.gold += enemy.gold_reward * guardianesMuertos;
         currentPlayer.experience += enemy.xp_reward * guardianesMuertos;
         currentPlayer.current_health = Math.max(1, resultado.playerHp);
+		        // Actualizar variable local para que no se pierda al hacer F5
+        await db.from('map_resources').update({ guardians_remaining: guardianesRestantes }).eq('id', recursoLlegada.id);
         await db.from('players').update({ gold: currentPlayer.gold, experience: currentPlayer.experience, current_health: currentPlayer.current_health }).eq('id', currentPlayer.id);
         resultDiv.className = 'victoria';
         resultTitle.textContent = '🏆 Victoria';
@@ -733,15 +737,36 @@ async function farmearRecurso() {
     const recursosPorNivel = 50 + (currentPlayer.level * 10);
     const recursosTotales = Math.min(cantidad, recursosPorNivel);
     if (viajeIntervalo) { clearInterval(viajeIntervalo); viajeIntervalo = null; }
+    
+    // Guardar en BD
+    const ahora = new Date();
+    const fin = new Date(ahora.getTime() + tiempoFarmeo * 1000);
+    const { data, error } = await db.from('active_farming').insert([{
+        player_id: currentPlayer.id,
+        resource_id: recursoLlegada.id,
+        start_time: ahora.toISOString(),
+        end_time: fin.toISOString(),
+        amount: recursosTotales,
+        resource_type: recursoLlegada.resource_type,
+        status: 'farming'
+    }]).select().single();
+    
+    if (error) { console.error('Error al iniciar farmeo:', error); return; }
+    farmeoActivo = data;
+    
     document.getElementById('travel-counter').classList.remove('hidden');
-    const inicio = Date.now();
-    const fin = inicio + tiempoFarmeo * 1000;
     viajeIntervalo = setInterval(() => {
         const ahora = Date.now();
-        const restante = Math.max(0, Math.ceil((fin - ahora) / 1000));
+        const restante = Math.max(0, Math.ceil((fin.getTime() - ahora) / 1000));
         document.getElementById('travel-counter-time').textContent = `Farmeando: ${formatTiempo(restante)}`;
-        if (ahora >= fin) { clearInterval(viajeIntervalo); viajeIntervalo = null; document.getElementById('travel-counter').classList.add('hidden'); completarFarmeo(recursosTotales); }
+        if (ahora >= fin.getTime()) {
+            clearInterval(viajeIntervalo);
+            viajeIntervalo = null;
+            document.getElementById('travel-counter').classList.add('hidden');
+            completarFarmeo(recursosTotales);
+        }
     }, 1000);
+    
     const resultDiv = document.getElementById('llegada-combate-result');
     resultDiv.className = ''; resultDiv.classList.remove('hidden');
     document.getElementById('llegada-combate-titulo').textContent = '🌾 Farmeando...';
@@ -752,6 +777,11 @@ async function farmearRecurso() {
 }
 
 async function completarFarmeo(cantidad) {
+	    // Limpiar farmeo activo de la BD
+    if (farmeoActivo) {
+        await db.from('active_farming').delete().eq('id', farmeoActivo.id);
+        farmeoActivo = null;
+    }
     await db.from('map_resources').update({ resource_amount: recursoLlegada.resource_amount - cantidad, last_harvested: new Date().toISOString() }).eq('id', recursoLlegada.id);
     const update = {};
     update[`resources_${recursoLlegada.resource_type}`] = (currentPlayer[`resources_${recursoLlegada.resource_type}`] || 0) + cantidad;
@@ -910,4 +940,35 @@ async function actualizarProgresoMision(tipo, valor) {
     const nuevoProgreso = progresoActual + 1;
     if (progreso) { await db.from('player_quests').update({ progress: nuevoProgreso }).eq('id', progreso.id); }
     else { await db.from('player_quests').insert([{ player_id: currentPlayer.id, quest_id: misionActiva.id, progress: nuevoProgreso, completed: false }]); }
+}
+async function recuperarFarmeoActivo() {
+    const { data, error } = await db.from('active_farming').select('*, map_resources(*)').eq('player_id', currentPlayer.id).maybeSingle();
+    if (error || !data) return;
+    
+    const endTime = new Date(data.end_time).getTime();
+    const ahora = Date.now();
+    
+    if (ahora >= endTime) {
+        // Ya terminó mientras no estabas
+        farmeoActivo = data;
+        recursoLlegada = data.map_resources;
+        await completarFarmeo(data.amount);
+    } else {
+        // Sigue activo
+        farmeoActivo = data;
+        recursoLlegada = data.map_resources;
+        const restante = Math.ceil((endTime - ahora) / 1000);
+        document.getElementById('travel-counter').classList.remove('hidden');
+        viajeIntervalo = setInterval(() => {
+            const ahora = Date.now();
+            const restante = Math.max(0, Math.ceil((endTime - ahora) / 1000));
+            document.getElementById('travel-counter-time').textContent = `Farmeando: ${formatTiempo(restante)}`;
+            if (ahora >= endTime) {
+                clearInterval(viajeIntervalo);
+                viajeIntervalo = null;
+                document.getElementById('travel-counter').classList.add('hidden');
+                completarFarmeo(data.amount);
+            }
+        }, 1000);
+    }
 }
