@@ -210,18 +210,16 @@ async function entrarJuego() {
     if (existing) {
         currentPlayer = existing;
         if (existing.game_state) {
-    try {
-        const parsed = JSON.parse(existing.game_state);
-        // Detectar formato viejo: si map[0][0] es un número, es formato viejo
-        if (typeof parsed.map?.[0]?.[0] === 'number') {
-            console.log('🔄 Formato viejo detectado, reiniciando mapa');
-            Object.assign(gameState, parsed);
-            inicializarJuego(); // regenera el mapa nuevo pero mantiene otros datos
-        } else {
-            Object.assign(gameState, parsed);
-        }
-    } catch (e) { inicializarJuego(); }
-}
+            try {
+                const parsed = JSON.parse(existing.game_state);
+                if (typeof parsed.map?.[0]?.[0] === 'number') {
+                    console.log('🔄 Formato viejo detectado, reiniciando mapa');
+                    Object.assign(gameState, parsed);
+                    inicializarJuego();
+                } else {
+                    Object.assign(gameState, parsed);
+                }
+            } catch (e) { inicializarJuego(); }
         } else { inicializarJuego(); }
         if (existing.achievements) {
             try { gameState.logros = JSON.parse(existing.achievements); } catch (e) { gameState.logros = []; }
@@ -232,6 +230,22 @@ async function entrarJuego() {
         if (insertError) { msgEl.textContent = 'Error al crear personaje.'; msgEl.className = 'msg error'; return; }
         currentPlayer = newPlayer;
     }
+
+    localStorage.setItem('supervivenciaUser', username);
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('player-name').textContent = username;
+
+    setTimeout(() => { ajustarCanvas(); renderizarMapa(); }, 100);
+    window.addEventListener('resize', () => { ajustarCanvas(); renderizarMapa(); });
+
+    actualizarUI();
+    actualizarPanelHerramientas();
+    actualizarContadorLogros();
+    iniciarLoops();
+    mostrarMensaje('💡 WASD mover, E recolectar, Q atacar.');
+    mostrarMensaje('🌅 Bienvenido al mundo post-apocalíptico.');
+}
 
     localStorage.setItem('supervivenciaUser', username);
     document.getElementById('login-screen').classList.add('hidden');
