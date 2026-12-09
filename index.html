@@ -8,7 +8,6 @@
 </head>
 <body>
     <div id="app">
-        <!-- LOGIN -->
         <div id="login-screen" class="screen">
             <h1>Supervivencia</h1>
             <p class="subtitle">Sobrevive al mundo post-apocalíptico</p>
@@ -19,7 +18,6 @@
             </div>
         </div>
 
-        <!-- JUEGO -->
         <div id="game-screen" class="screen hidden">
             <header class="top-bar">
                 <div class="top-group">
@@ -67,6 +65,7 @@
                     <div class="panel actions-panel">
                         <h3>⚡ Acciones</h3>
                         <button class="btn-action" onclick="accionRecolectar()">🌲 Recolectar (E)</button>
+                        <button class="btn-action" onclick="accionComer()">🍖 Comer (+10⚡)</button>
                         <button class="btn-action" onclick="accionConstruir('fogata')">🔥 Fogata (10🪵)</button>
                         <button class="btn-action" onclick="accionConstruir('antorcha')">🔦 Antorcha (5🪵)</button>
                         <button class="btn-action btn-toggle" onclick="toggleHerramientas()">🔧 Herramientas ▾</button>
@@ -95,7 +94,6 @@
             </main>
         </div>
 
-        <!-- MODAL LOGROS -->
         <div id="modal-logros" class="modal-overlay hidden">
             <div class="modal-box">
                 <div class="modal-header">

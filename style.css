@@ -14,101 +14,52 @@ body { font-family: 'Courier New', monospace; background-color: #1a1a1a; color: 
 .msg.error { color: #c0392b; }
 .msg.success { color: #27ae60; }
 
-/* TOP BAR - una sola línea con wrap */
 .top-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #2a2a2a;
-    border: 2px solid #4a3a2a;
-    padding: 6px 10px;
-    margin-bottom: 6px;
-    flex-wrap: wrap;
-    flex-shrink: 0;
+    display: flex; align-items: center; gap: 10px;
+    background: #2a2a2a; border: 2px solid #4a3a2a;
+    padding: 6px 10px; margin-bottom: 6px;
+    flex-wrap: wrap; flex-shrink: 0;
 }
-
 .top-group { display: flex; gap: 8px; align-items: center; }
-
 .res-item { font-size: 0.85rem; color: #d4d4d4; white-space: nowrap; }
 .res-total { color: #ffd700; font-weight: bold; }
-
 .tool-mini { font-size: 0.85rem; padding: 2px 5px; background: #1a1a1a; border: 1px solid #4a3a2a; border-radius: 2px; white-space: nowrap; }
 .tool-mini .tool-status { font-size: 0.75rem; }
 .tool-mini.tiene-tool { border-color: #27ae60; background: #1a2a1a; }
 .tool-mini.tiene-tool .tool-status { color: #27ae60; }
-
 .stat-item { font-size: 0.85rem; white-space: nowrap; }
 .health { color: #e74c3c; }
 .hunger { color: #e67e22; }
 .energy { color: #f1c40f; }
-
-.top-weather {
-    font-size: 0.85rem;
-    padding: 3px 8px;
-    background: #1a1a1a;
-    border: 1px solid #4a3a2a;
-    border-radius: 3px;
-    white-space: nowrap;
-}
+.top-weather { font-size: 0.85rem; padding: 3px 8px; background: #1a1a1a; border: 1px solid #4a3a2a; border-radius: 3px; white-space: nowrap; }
 .top-weather.lluvia { color: #3498db; border-color: #3498db; }
 .top-weather.sequia { color: #e67e22; border-color: #e67e22; }
 .top-weather.tormenta { color: #9b59b6; border-color: #9b59b6; animation: parpadeo 1s infinite; }
 @keyframes parpadeo { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
-
-.btn-logros, .btn-logout {
-    padding: 4px 10px;
-    background: #4a3a2a;
-    color: #c9a96e;
-    border: 1px solid #c9a96e;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.85rem;
-    white-space: nowrap;
-}
+.btn-logros, .btn-logout { padding: 4px 10px; background: #4a3a2a; color: #c9a96e; border: 1px solid #c9a96e; cursor: pointer; font-family: inherit; font-size: 0.85rem; white-space: nowrap; }
 .btn-logros:hover { background: #8b4513; }
 .btn-logout:hover { background: #c0392b; color: #fff; }
-
 .top-time { background: #4a3a2a; padding: 3px 8px; border-radius: 3px; font-size: 0.85rem; color: #c9a96e; white-space: nowrap; }
 .top-name { font-size: 0.95rem; color: #c9a96e; font-weight: bold; white-space: nowrap; }
 
-/* LAYOUT PRINCIPAL */
 .game-main { display: flex; gap: 6px; flex: 1; min-height: 0; }
-
 .left-column { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; }
-
 .canvas-wrapper {
     flex: 1;
     background: #0f0f0f;
     border: 2px solid #4a3a2a;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     overflow: hidden;
     min-height: 0;
+    position: relative;
 }
-
-#game-canvas { display: block; background: #0f0f0f; }
-
-.controls-hint {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 0.7rem;
-    color: #888;
-    background: #1a1a1a;
-    padding: 4px 8px;
-    border: 1px solid #4a3a2a;
-    flex-shrink: 0;
-    flex-wrap: wrap;
-}
-
+#game-canvas { display: block; width: 100%; height: 100%; background: #0f0f0f; }
+.controls-hint { display: flex; justify-content: space-between; gap: 8px; font-size: 0.7rem; color: #888; background: #1a1a1a; padding: 4px 8px; border: 1px solid #4a3a2a; flex-shrink: 0; flex-wrap: wrap; }
 .log-panel { background: #2a2a2a; border: 2px solid #4a3a2a; height: 110px; display: flex; flex-direction: column; flex-shrink: 0; }
 .log-header { background: #1a1a1a; padding: 4px 8px; color: #c9a96e; font-size: 0.8rem; border-bottom: 1px solid #4a3a2a; }
 .log-content { flex: 1; overflow-y: auto; padding: 5px 8px; font-size: 0.75rem; line-height: 1.35; }
 .log-content::-webkit-scrollbar { width: 5px; }
 .log-content::-webkit-scrollbar-track { background: #1a1a1a; }
 .log-content::-webkit-scrollbar-thumb { background: #4a3a2a; }
-
 .log-entry { padding: 1px 0; border-bottom: 1px solid #2a2a2a; }
 .log-entry:last-child { border-bottom: none; }
 .log-entry.logro { color: #ffd700; font-weight: bold; }
@@ -119,60 +70,32 @@ body { font-family: 'Courier New', monospace; background-color: #1a1a1a; color: 
 .log-entry.clima { color: #9b59b6; font-style: italic; }
 .log-entry.agricultura { color: #a0d468; }
 
-/* COLUMNA DERECHA */
 .right-column { width: 230px; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; flex-shrink: 0; }
 .right-column::-webkit-scrollbar { width: 5px; }
 .right-column::-webkit-scrollbar-track { background: #1a1a1a; }
 .right-column::-webkit-scrollbar-thumb { background: #4a3a2a; }
-
 .panel { background: #2a2a2a; border: 1px solid #4a3a2a; padding: 8px; }
 .panel h3 { color: #c9a96e; margin-bottom: 6px; border-bottom: 1px solid #4a3a2a; padding-bottom: 3px; font-size: 0.9rem; }
 .crafting-hint { font-size: 0.7rem; color: #27ae60; font-weight: normal; }
-
-.btn-action {
-    width: 100%;
-    padding: 6px 8px;
-    margin: 2px 0;
-    background: #4a3a2a;
-    color: #c9a96e;
-    border: 1px solid #c9a96e;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.75rem;
-    text-align: left;
-}
+.btn-action { width: 100%; padding: 6px 8px; margin: 2px 0; background: #4a3a2a; color: #c9a96e; border: 1px solid #c9a96e; cursor: pointer; font-family: inherit; font-size: 0.75rem; text-align: left; }
 .btn-action:hover { background: #5a4a3a; }
 .btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-sleep { background: #2d5016; border-color: #4a7c23; color: #fff; }
 .btn-toggle { background: #3a3a4a; border-color: #6a6a8a; }
 .btn-toggle:hover { background: #4a4a5a; }
-
 .submenu { margin: 2px 0 4px 8px; padding-left: 8px; border-left: 2px solid #6a6a8a; }
 .btn-sub { font-size: 0.7rem; padding: 5px 8px; background: #2a2a3a; }
-
 .crafting-panel { border-color: #4a7c23; }
-.crafting-btn {
-    width: 100%;
-    padding: 5px;
-    margin: 2px 0;
-    background: #2d5016;
-    border: 1px solid #4a7c23;
-    color: #fff;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 0.75rem;
-}
+.crafting-btn { width: 100%; padding: 5px; margin: 2px 0; background: #2d5016; border: 1px solid #4a7c23; color: #fff; cursor: pointer; font-family: inherit; font-size: 0.75rem; }
 .crafting-btn:hover { background: #4a7c23; }
 .crafting-btn:disabled { background: #4a3a2a; border-color: #666; color: #888; cursor: not-allowed; }
 .crafting-recipe { margin-bottom: 4px; padding: 4px; background: #1a1a1a; border-radius: 3px; }
 .crafting-recipe-name { font-weight: bold; color: #c9a96e; font-size: 0.8rem; }
 .crafting-recipe-cost { font-size: 0.65rem; color: #888; }
 .crafting-recipe-effect { font-size: 0.65rem; color: #27ae60; font-style: italic; }
-
 .farm-panel { border-color: #a0d468; }
 #farm-info { font-size: 0.75rem; color: #d4d4d4; margin-bottom: 6px; padding: 6px; background: #1a1a1a; border-radius: 3px; min-height: 30px; }
 
-/* MODAL LOGROS */
 .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; }
 .modal-box { background: #2a2a2a; border: 2px solid #c9a96e; max-width: 600px; width: 90%; max-height: 80vh; border-radius: 4px; display: flex; flex-direction: column; }
 .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-bottom: 1px solid #4a3a2a; background: #1a1a1a; }
