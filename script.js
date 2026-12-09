@@ -102,6 +102,7 @@ const LOGROS_DEF = [
     { id: 'guardian', nombre: 'Guardián', descripcion: 'Construir la primera torre', icono: '🗼' }
 ];
 
+// ===== INICIALIZACIÓN =====
 window.addEventListener('DOMContentLoaded', () => {
     canvas = document.getElementById('game-canvas');
     ctx = canvas.getContext('2d');
@@ -199,6 +200,7 @@ function inicializarJuego() {
     gameState.farm = [];
 }
 
+// ===== ZONAS DE CONSTRUCCIÓN =====
 function puedeConstruirEn(x, y) {
     const cercaMesa = gameState.buildings.some(b => {
         if (b.tipo !== 'mesa') return false;
@@ -217,6 +219,7 @@ function puedeConstruirEn(x, y) {
     });
 }
 
+// ===== LOOPS =====
 function iniciarLoops() {
     if (gameLoop) clearInterval(gameLoop);
     if (timeLoop) clearInterval(timeLoop);
@@ -289,6 +292,7 @@ function tickJuego() {
     verificarCercaniaCampo();
 }
 
+// ===== ACCIONES BÁSICAS =====
 function accionComer() {
     if (gameState.resources.food < 1) { mostrarMensaje('❌ No tenés comida.'); return; }
     gameState.resources.food -= 1;
@@ -384,8 +388,6 @@ function moverEnemigos() {
             const d = Math.abs(a.x - lobo.x) + Math.abs(a.y - lobo.y);
             if (d < distAlmacen) { distAlmacen = d; almacenCercano = a; }
         });
-        
-        const distJugador = Math.abs(gameState.player.x - lobo.x) + Math.abs(gameState.player.y - lobo.y);
         
         if (torreCercana && distTorre <= 15) {
             targetX = torreCercana.x; targetY = torreCercana.y; targetTipo = 'torre';
@@ -504,7 +506,7 @@ canvas?.addEventListener('click', (e) => {
     if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) atacarEnemigo(tileX, tileY);
 });
 
-// ===== RENDERIZADO CON GRÁFICOS MEJORADOS =====
+// ===== RENDERIZADO =====
 function renderizarMapa() {
     if (!ctx || canvas.width === 0) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -514,7 +516,6 @@ function renderizarMapa() {
     const startTileX = gameState.player.x - Math.floor(tilesX / 2);
     const startTileY = gameState.player.y - Math.floor(tilesY / 2);
 
-    // Fondo negro para zonas fuera del mapa
     ctx.fillStyle = '#0a0a0a';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -528,8 +529,6 @@ function renderizarMapa() {
             if (mapX < 0 || mapX >= MAP_SIZE || mapY < 0 || mapY >= MAP_SIZE) continue;
 
             const terrain = gameState.map[mapY][mapX];
-            
-            // Pasto con variación sutil
             ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
             ctx.fillRect(screenX, screenY, TILE, TILE);
             ctx.strokeStyle = '#1f3a0f';
@@ -537,151 +536,91 @@ function renderizarMapa() {
             ctx.strokeRect(screenX, screenY, TILE, TILE);
 
             if (terrain === TERRAIN.TREE) {
-                // Sombra del árbol
                 ctx.fillStyle = 'rgba(0,0,0,0.3)';
                 ctx.beginPath();
                 ctx.ellipse(screenX + TILE/2 + 2, screenY + TILE*0.75, TILE*0.35, TILE*0.12, 0, 0, Math.PI*2);
                 ctx.fill();
-                // Tronco
                 ctx.fillStyle = '#4a2a0a';
                 ctx.fillRect(screenX + TILE*0.42, screenY + TILE*0.55, TILE*0.16, TILE*0.4);
-                // Copa (3 círculos superpuestos)
                 ctx.fillStyle = '#1a4a0a';
                 ctx.beginPath(); ctx.arc(screenX + TILE*0.5, screenY + TILE*0.35, TILE*0.32, 0, Math.PI*2); ctx.fill();
                 ctx.beginPath(); ctx.arc(screenX + TILE*0.38, screenY + TILE*0.42, TILE*0.24, 0, Math.PI*2); ctx.fill();
                 ctx.beginPath(); ctx.arc(screenX + TILE*0.62, screenY + TILE*0.42, TILE*0.24, 0, Math.PI*2); ctx.fill();
-                // Brillo en la copa
                 ctx.fillStyle = '#2a6a1a';
                 ctx.beginPath(); ctx.arc(screenX + TILE*0.45, screenY + TILE*0.3, TILE*0.12, 0, Math.PI*2); ctx.fill();
             } else if (terrain === TERRAIN.ROCK) {
-                // Sombra
                 ctx.fillStyle = 'rgba(0,0,0,0.3)';
                 ctx.beginPath();
                 ctx.ellipse(screenX + TILE/2 + 1, screenY + TILE*0.7, TILE*0.3, TILE*0.1, 0, 0, Math.PI*2);
                 ctx.fill();
-                // Roca principal
                 ctx.fillStyle = '#888';
-                ctx.beginPath();
-                ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.32, 0, Math.PI*2);
-                ctx.fill();
-                // Roca secundaria
+                ctx.beginPath(); ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.32, 0, Math.PI*2); ctx.fill();
                 ctx.fillStyle = '#999';
-                ctx.beginPath();
-                ctx.arc(screenX + TILE*0.35, screenY + TILE*0.45, TILE*0.2, 0, Math.PI*2);
-                ctx.fill();
-                // Grieta
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.35, screenY + TILE*0.45, TILE*0.2, 0, Math.PI*2); ctx.fill();
                 ctx.strokeStyle = '#666';
                 ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.moveTo(screenX + TILE*0.4, screenY + TILE*0.4);
-                ctx.lineTo(screenX + TILE*0.6, screenY + TILE*0.6);
-                ctx.stroke();
-                // Brillo
+                ctx.beginPath(); ctx.moveTo(screenX + TILE*0.4, screenY + TILE*0.4); ctx.lineTo(screenX + TILE*0.6, screenY + TILE*0.6); ctx.stroke();
                 ctx.fillStyle = '#bbb';
-                ctx.beginPath();
-                ctx.arc(screenX + TILE*0.42, screenY + TILE*0.42, TILE*0.08, 0, Math.PI*2);
-                ctx.fill();
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.42, screenY + TILE*0.42, TILE*0.08, 0, Math.PI*2); ctx.fill();
             } else if (terrain === TERRAIN.BUSH) {
-                // Sombra
                 ctx.fillStyle = 'rgba(0,0,0,0.2)';
                 ctx.beginPath();
                 ctx.ellipse(screenX + TILE/2 + 1, screenY + TILE*0.7, TILE*0.25, TILE*0.08, 0, 0, Math.PI*2);
                 ctx.fill();
-                // Arbusto
                 ctx.fillStyle = '#4a7c23';
-                ctx.beginPath();
-                ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.28, 0, Math.PI*2);
-                ctx.fill();
+                ctx.beginPath(); ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.28, 0, Math.PI*2); ctx.fill();
                 ctx.fillStyle = '#6a9c43';
-                ctx.beginPath();
-                ctx.arc(screenX + TILE*0.42, screenY + TILE*0.45, TILE*0.18, 0, Math.PI*2);
-                ctx.fill();
-                // Bayas (puntos rojos)
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.42, screenY + TILE*0.45, TILE*0.18, 0, Math.PI*2); ctx.fill();
                 ctx.fillStyle = '#c0392b';
                 ctx.beginPath(); ctx.arc(screenX + TILE*0.55, screenY + TILE*0.55, TILE*0.06, 0, Math.PI*2); ctx.fill();
                 ctx.beginPath(); ctx.arc(screenX + TILE*0.45, screenY + TILE*0.6, TILE*0.05, 0, Math.PI*2); ctx.fill();
             }
 
-            // Edificios con detalles
             const building = gameState.buildings.find(b => b.x === mapX && b.y === mapY);
             if (building) {
-                // Sombra del edificio
                 ctx.fillStyle = 'rgba(0,0,0,0.4)';
                 ctx.fillRect(screenX + 2, screenY + TILE - 3, TILE - 2, 3);
                 
                 if (building.tipo === 'fogata') {
                     ctx.fillStyle = '#555';
                     ctx.fillRect(screenX + 3, screenY + TILE*0.7, TILE - 6, TILE*0.25);
-                    // Llamas
                     ctx.fillStyle = '#ff6600';
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + TILE*0.3, screenY + TILE*0.7);
-                    ctx.lineTo(screenX + TILE*0.5, screenY + TILE*0.2);
-                    ctx.lineTo(screenX + TILE*0.7, screenY + TILE*0.7);
-                    ctx.closePath();
-                    ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(screenX + TILE*0.3, screenY + TILE*0.7); ctx.lineTo(screenX + TILE*0.5, screenY + TILE*0.2); ctx.lineTo(screenX + TILE*0.7, screenY + TILE*0.7); ctx.closePath(); ctx.fill();
                     ctx.fillStyle = '#ffcc00';
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + TILE*0.4, screenY + TILE*0.6);
-                    ctx.lineTo(screenX + TILE*0.5, screenY + TILE*0.35);
-                    ctx.lineTo(screenX + TILE*0.6, screenY + TILE*0.6);
-                    ctx.closePath();
-                    ctx.fill();
+                    ctx.beginPath(); ctx.moveTo(screenX + TILE*0.4, screenY + TILE*0.6); ctx.lineTo(screenX + TILE*0.5, screenY + TILE*0.35); ctx.lineTo(screenX + TILE*0.6, screenY + TILE*0.6); ctx.closePath(); ctx.fill();
                 } else if (building.tipo === 'refugio') {
-                    // Base
                     ctx.fillStyle = '#8b4513';
                     ctx.fillRect(screenX + 1, screenY + TILE*0.5, TILE - 2, TILE*0.45);
-                    // Techo triangular
                     ctx.fillStyle = '#654321';
-                    ctx.beginPath();
-                    ctx.moveTo(screenX, screenY + TILE*0.5);
-                    ctx.lineTo(screenX + TILE/2, screenY + TILE*0.1);
-                    ctx.lineTo(screenX + TILE, screenY + TILE*0.5);
-                    ctx.closePath();
-                    ctx.fill();
-                    // Puerta
+                    ctx.beginPath(); ctx.moveTo(screenX, screenY + TILE*0.5); ctx.lineTo(screenX + TILE/2, screenY + TILE*0.1); ctx.lineTo(screenX + TILE, screenY + TILE*0.5); ctx.closePath(); ctx.fill();
                     ctx.fillStyle = '#4a2a0a';
                     ctx.fillRect(screenX + TILE*0.4, screenY + TILE*0.6, TILE*0.2, TILE*0.35);
                 } else if (building.tipo === 'almacen') {
                     ctx.fillStyle = '#654321';
                     ctx.fillRect(screenX + 1, screenY + TILE*0.3, TILE - 2, TILE*0.65);
-                    // Techo
                     ctx.fillStyle = '#4a2a0a';
                     ctx.fillRect(screenX, screenY + TILE*0.2, TILE, TILE*0.15);
-                    // Caja adentro
                     ctx.fillStyle = '#8b6914';
                     ctx.fillRect(screenX + TILE*0.3, screenY + TILE*0.5, TILE*0.4, TILE*0.3);
                 } else if (building.tipo === 'mesa') {
-                    // Patas
                     ctx.fillStyle = '#4a2a0a';
                     ctx.fillRect(screenX + 2, screenY + TILE*0.6, 2, TILE*0.35);
                     ctx.fillRect(screenX + TILE - 4, screenY + TILE*0.6, 2, TILE*0.35);
-                    // Tabla
                     ctx.fillStyle = '#a0522d';
                     ctx.fillRect(screenX + 1, screenY + TILE*0.5, TILE - 2, TILE*0.15);
                 } else if (building.tipo === 'torre') {
-                    // Base
                     ctx.fillStyle = '#4a4a6a';
                     ctx.fillRect(screenX + 2, screenY + TILE*0.3, TILE - 4, TILE*0.65);
-                    // Almena
                     ctx.fillStyle = '#3a3a5a';
                     ctx.fillRect(screenX + 1, screenY + TILE*0.2, TILE - 2, TILE*0.15);
-                    // Bandera
                     ctx.fillStyle = '#c0392b';
                     ctx.fillRect(screenX + TILE*0.5, screenY + TILE*0.05, TILE*0.3, TILE*0.1);
                 } else if (building.tipo === 'muro_madera') {
                     ctx.fillStyle = '#8b6914';
                     ctx.fillRect(screenX + 1, screenY + TILE*0.3, TILE - 2, TILE*0.65);
-                    // Tablas horizontales
                     ctx.strokeStyle = '#6b4914';
                     ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + 1, screenY + TILE*0.5);
-                    ctx.lineTo(screenX + TILE - 1, screenY + TILE*0.5);
-                    ctx.moveTo(screenX + 1, screenY + TILE*0.7);
-                    ctx.lineTo(screenX + TILE - 1, screenY + TILE*0.7);
-                    ctx.stroke();
-                    // Barra de HP si está dañado
+                    ctx.beginPath(); ctx.moveTo(screenX + 1, screenY + TILE*0.5); ctx.lineTo(screenX + TILE - 1, screenY + TILE*0.5); ctx.moveTo(screenX + 1, screenY + TILE*0.7); ctx.lineTo(screenX + TILE - 1, screenY + TILE*0.7); ctx.stroke();
                     if (building.hp < 30) {
                         ctx.fillStyle = '#333';
                         ctx.fillRect(screenX + 1, screenY - 3, TILE - 2, 3);
@@ -691,7 +630,6 @@ function renderizarMapa() {
                 } else if (building.tipo === 'muro_piedra') {
                     ctx.fillStyle = '#696969';
                     ctx.fillRect(screenX + 1, screenY + TILE*0.25, TILE - 2, TILE*0.7);
-                    // Ladrillos
                     ctx.strokeStyle = '#555';
                     ctx.lineWidth = 1;
                     ctx.strokeRect(screenX + 2, screenY + TILE*0.3, TILE*0.4, TILE*0.25);
@@ -699,56 +637,35 @@ function renderizarMapa() {
                     ctx.strokeRect(screenX + 2, screenY + TILE*0.6, TILE*0.4, TILE*0.3);
                     ctx.strokeRect(screenX + TILE*0.6, screenY + TILE*0.6, TILE*0.35, TILE*0.3);
                 } else if (building.tipo === 'antorcha') {
-                    // Palo
                     ctx.fillStyle = '#4a2a0a';
                     ctx.fillRect(screenX + TILE*0.45, screenY + TILE*0.4, TILE*0.1, TILE*0.55);
-                    // Llama
                     ctx.fillStyle = '#ffaa00';
-                    ctx.beginPath();
-                    ctx.arc(screenX + TILE/2, screenY + TILE*0.3, TILE*0.2, 0, Math.PI*2);
-                    ctx.fill();
+                    ctx.beginPath(); ctx.arc(screenX + TILE/2, screenY + TILE*0.3, TILE*0.2, 0, Math.PI*2); ctx.fill();
                     ctx.fillStyle = '#ffdd00';
-                    ctx.beginPath();
-                    ctx.arc(screenX + TILE/2, screenY + TILE*0.28, TILE*0.12, 0, Math.PI*2);
-                    ctx.fill();
+                    ctx.beginPath(); ctx.arc(screenX + TILE/2, screenY + TILE*0.28, TILE*0.12, 0, Math.PI*2); ctx.fill();
                 } else if (building.tipo === 'campo') {
-                    // Tierra labrada
                     ctx.fillStyle = '#5a3a1a';
                     ctx.fillRect(screenX + 1, screenY + 1, TILE - 2, TILE - 2);
-                    // Surcos
                     ctx.strokeStyle = '#3a2a0a';
                     ctx.lineWidth = 1;
                     for (let i = 0; i < 3; i++) {
-                        ctx.beginPath();
-                        ctx.moveTo(screenX + 2, screenY + TILE*0.3 + i*TILE*0.25);
-                        ctx.lineTo(screenX + TILE - 2, screenY + TILE*0.3 + i*TILE*0.25);
-                        ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(screenX + 2, screenY + TILE*0.3 + i*TILE*0.25); ctx.lineTo(screenX + TILE - 2, screenY + TILE*0.3 + i*TILE*0.25); ctx.stroke();
                     }
-                    // Planta si está plantado
                     const campo = gameState.farm.find(f => f.x === mapX && f.y === mapY && f.plantado);
                     if (campo) {
                         if (campo.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO) {
-                            // Planta madura (dorada)
                             ctx.fillStyle = '#ffd700';
-                            ctx.beginPath();
-                            ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.25, 0, Math.PI*2);
-                            ctx.fill();
+                            ctx.beginPath(); ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.25, 0, Math.PI*2); ctx.fill();
                             ctx.fillStyle = '#ffaa00';
-                            ctx.beginPath();
-                            ctx.arc(screenX + TILE*0.4, screenY + TILE*0.45, TILE*0.15, 0, Math.PI*2);
-                            ctx.fill();
+                            ctx.beginPath(); ctx.arc(screenX + TILE*0.4, screenY + TILE*0.45, TILE*0.15, 0, Math.PI*2); ctx.fill();
                         } else {
-                            // Brote verde
                             ctx.fillStyle = '#4a7c23';
                             ctx.fillRect(screenX + TILE*0.45, screenY + TILE*0.5, TILE*0.1, TILE*0.3);
                             ctx.fillStyle = '#6a9c43';
-                            ctx.beginPath();
-                            ctx.arc(screenX + TILE*0.5, screenY + TILE*0.45, TILE*0.15, 0, Math.PI*2);
-                            ctx.fill();
+                            ctx.beginPath(); ctx.arc(screenX + TILE*0.5, screenY + TILE*0.45, TILE*0.15, 0, Math.PI*2); ctx.fill();
                         }
                     }
                 } else {
-                    // Default
                     const colores = { fogata: '#ff6600', refugio: '#8b4513', almacen: '#654321', mesa: '#a0522d', cama: '#d2691e', muro: '#555', trampa: '#8b7355' };
                     ctx.fillStyle = colores[building.tipo] || '#8b4513';
                     ctx.fillRect(screenX + 1, screenY + 1, TILE - 2, TILE - 2);
@@ -760,104 +677,55 @@ function renderizarMapa() {
         }
     }
 
-    // Enemigos (lobos) con más detalle
     gameState.enemies.forEach(lobo => {
         const sx = (lobo.x - startTileX) * TILE;
         const sy = (lobo.y - startTileY) * TILE;
         if (sx < 0 || sx > canvas.width || sy < 0 || sy > canvas.height) return;
-        
-        // Sombra
         ctx.fillStyle = 'rgba(0,0,0,0.4)';
-        ctx.beginPath();
-        ctx.ellipse(sx + TILE/2 + 1, sy + TILE*0.75, TILE*0.35, TILE*0.1, 0, 0, Math.PI*2);
-        ctx.fill();
-        
-        // Cuerpo
+        ctx.beginPath(); ctx.ellipse(sx + TILE/2 + 1, sy + TILE*0.75, TILE*0.35, TILE*0.1, 0, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#555';
-        ctx.beginPath();
-        ctx.ellipse(sx + TILE/2, sy + TILE/2, TILE*0.4, TILE*0.3, 0, 0, Math.PI*2);
-        ctx.fill();
-        // Cabeza
+        ctx.beginPath(); ctx.ellipse(sx + TILE/2, sy + TILE/2, TILE*0.4, TILE*0.3, 0, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#666';
-        ctx.beginPath();
-        ctx.arc(sx + TILE*0.65, sy + TILE*0.4, TILE*0.2, 0, Math.PI*2);
-        ctx.fill();
-        // Ojos rojos
+        ctx.beginPath(); ctx.arc(sx + TILE*0.65, sy + TILE*0.4, TILE*0.2, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#ff0000';
         ctx.fillRect(sx + TILE*0.68, sy + TILE*0.35, TILE*0.06, TILE*0.06);
         ctx.fillRect(sx + TILE*0.75, sy + TILE*0.35, TILE*0.06, TILE*0.06);
-        // Orejas
         ctx.fillStyle = '#444';
-        ctx.beginPath();
-        ctx.moveTo(sx + TILE*0.6, sy + TILE*0.3);
-        ctx.lineTo(sx + TILE*0.65, sy + TILE*0.2);
-        ctx.lineTo(sx + TILE*0.7, sy + TILE*0.3);
-        ctx.closePath();
-        ctx.fill();
-        
-        // Barra de vida
+        ctx.beginPath(); ctx.moveTo(sx + TILE*0.6, sy + TILE*0.3); ctx.lineTo(sx + TILE*0.65, sy + TILE*0.2); ctx.lineTo(sx + TILE*0.7, sy + TILE*0.3); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#333';
         ctx.fillRect(sx + 1, sy - 3, TILE - 2, 3);
         ctx.fillStyle = '#27ae60';
         ctx.fillRect(sx + 1, sy - 3, (TILE - 2) * (lobo.health / lobo.maxHealth), 3);
     });
 
-    // Jugador con más detalle
     const playerScreenX = Math.floor(tilesX / 2) * TILE + TILE / 2;
     const playerScreenY = Math.floor(tilesY / 2) * TILE + TILE / 2;
     
-    // Sombra
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.beginPath();
-    ctx.ellipse(playerScreenX + 1, playerScreenY + TILE*0.55, TILE*0.35, TILE*0.12, 0, 0, Math.PI*2);
-    ctx.fill();
-    
-    // Cuerpo (torso)
+    ctx.beginPath(); ctx.ellipse(playerScreenX + 1, playerScreenY + TILE*0.55, TILE*0.35, TILE*0.12, 0, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#2980b9';
     ctx.fillRect(playerScreenX - TILE*0.3, playerScreenY - TILE*0.1, TILE*0.6, TILE*0.5);
-    // Cabeza
     ctx.fillStyle = '#f4c2a0';
-    ctx.beginPath();
-    ctx.arc(playerScreenX, playerScreenY - TILE*0.2, TILE*0.22, 0, Math.PI*2);
-    ctx.fill();
-    // Pelo
+    ctx.beginPath(); ctx.arc(playerScreenX, playerScreenY - TILE*0.2, TILE*0.22, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#4a2a0a';
-    ctx.beginPath();
-    ctx.arc(playerScreenX, playerScreenY - TILE*0.28, TILE*0.2, Math.PI, Math.PI*2);
-    ctx.fill();
-    // Ojos
+    ctx.beginPath(); ctx.arc(playerScreenX, playerScreenY - TILE*0.28, TILE*0.2, Math.PI, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#000';
     ctx.fillRect(playerScreenX - TILE*0.1, playerScreenY - TILE*0.22, TILE*0.04, TILE*0.05);
     ctx.fillRect(playerScreenX + TILE*0.06, playerScreenY - TILE*0.22, TILE*0.04, TILE*0.05);
-    // Piernas
     ctx.fillStyle = '#3a2a1a';
     ctx.fillRect(playerScreenX - TILE*0.25, playerScreenY + TILE*0.35, TILE*0.2, TILE*0.2);
     ctx.fillRect(playerScreenX + TILE*0.05, playerScreenY + TILE*0.35, TILE*0.2, TILE*0.2);
-    
-    // Borde blanco
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(playerScreenX, playerScreenY, TILE*0.4, 0, Math.PI*2);
-    ctx.stroke();
-    
-    // Indicador de dirección
+    ctx.beginPath(); ctx.arc(playerScreenX, playerScreenY, TILE*0.4, 0, Math.PI*2); ctx.stroke();
     ctx.strokeStyle = '#ffd700';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(playerScreenX, playerScreenY);
-    ctx.lineTo(playerScreenX + lastDirection.x * TILE, playerScreenY + lastDirection.y * TILE);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(playerScreenX, playerScreenY); ctx.lineTo(playerScreenX + lastDirection.x * TILE, playerScreenY + lastDirection.y * TILE); ctx.stroke();
 
-    // Efectos de clima
     if (gameState.weather === 'lluvia') {
         ctx.strokeStyle = 'rgba(100, 150, 255, 0.5)';
         ctx.lineWidth = 1;
-        for (let i = 0; i < 60; i++) {
-            const rx = Math.random() * canvas.width;
-            const ry = Math.random() * canvas.height;
-            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 8); ctx.stroke();
-        }
+        for (let i = 0; i < 60; i++) { const rx = Math.random() * canvas.width; const ry = Math.random() * canvas.height; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 8); ctx.stroke(); }
     } else if (gameState.weather === 'sequia') {
         ctx.fillStyle = 'rgba(255, 200, 100, 0.15)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -866,18 +734,10 @@ function renderizarMapa() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.strokeStyle = 'rgba(150, 150, 255, 0.6)';
         ctx.lineWidth = 1;
-        for (let i = 0; i < 80; i++) {
-            const rx = Math.random() * canvas.width;
-            const ry = Math.random() * canvas.height;
-            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 12); ctx.stroke();
-        }
-        if (Math.random() < 0.03) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
+        for (let i = 0; i < 80; i++) { const rx = Math.random() * canvas.width; const ry = Math.random() * canvas.height; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 12); ctx.stroke(); }
+        if (Math.random() < 0.03) { ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     }
 
-    // Oscuridad nocturna
     if (esNoche()) {
         const tempCanvas = document.createElement('canvas');
         tempCanvas.width = canvas.width;
@@ -886,48 +746,36 @@ function renderizarMapa() {
         tempCtx.fillStyle = 'rgba(0, 0, 30, 0.85)';
         tempCtx.fillRect(0, 0, canvas.width, canvas.height);
         tempCtx.globalCompositeOperation = 'destination-out';
-        
         const gradJugador = tempCtx.createRadialGradient(playerScreenX, playerScreenY, 0, playerScreenX, playerScreenY, TILE * 4);
         gradJugador.addColorStop(0, 'rgba(255,255,255,1)');
         gradJugador.addColorStop(0.5, 'rgba(255,255,255,0.7)');
         gradJugador.addColorStop(1, 'rgba(255,255,255,0)');
         tempCtx.fillStyle = gradJugador;
-        tempCtx.beginPath();
-        tempCtx.arc(playerScreenX, playerScreenY, TILE * 4, 0, Math.PI * 2);
-        tempCtx.fill();
-        
+        tempCtx.beginPath(); tempCtx.arc(playerScreenX, playerScreenY, TILE * 4, 0, Math.PI * 2); tempCtx.fill();
         gameState.buildings.filter(b => b.tipo === 'antorcha').forEach(a => {
             const ax = (a.x - startTileX) * TILE + TILE / 2;
             const ay = (a.y - startTileY) * TILE + TILE / 2;
             if (ax < 0 || ax > canvas.width || ay < 0 || ay > canvas.height) return;
             const g = tempCtx.createRadialGradient(ax, ay, 0, ax, ay, TILE * 5);
-            g.addColorStop(0, 'rgba(255,255,255,1)');
-            g.addColorStop(0.6, 'rgba(255,255,255,0.6)');
-            g.addColorStop(1, 'rgba(255,255,255,0)');
+            g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.6, 'rgba(255,255,255,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
             tempCtx.fillStyle = g;
-            tempCtx.beginPath();
-            tempCtx.arc(ax, ay, TILE * 5, 0, Math.PI * 2);
-            tempCtx.fill();
+            tempCtx.beginPath(); tempCtx.arc(ax, ay, TILE * 5, 0, Math.PI * 2); tempCtx.fill();
         });
-        
         gameState.buildings.filter(b => b.tipo === 'fogata').forEach(f => {
             const fx = (f.x - startTileX) * TILE + TILE / 2;
             const fy = (f.y - startTileY) * TILE + TILE / 2;
             if (fx < 0 || fx > canvas.width || fy < 0 || fy > canvas.height) return;
             const g = tempCtx.createRadialGradient(fx, fy, 0, fx, fy, TILE * 3);
-            g.addColorStop(0, 'rgba(255,255,255,0.9)');
-            g.addColorStop(1, 'rgba(255,255,255,0)');
+            g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
             tempCtx.fillStyle = g;
-            tempCtx.beginPath();
-            tempCtx.arc(fx, fy, TILE * 3, 0, Math.PI * 2);
-            tempCtx.fill();
+            tempCtx.beginPath(); tempCtx.arc(fx, fy, TILE * 3, 0, Math.PI * 2); tempCtx.fill();
         });
-        
         tempCtx.globalCompositeOperation = 'source-over';
         ctx.drawImage(tempCanvas, 0, 0);
     }
 }
 
+// ===== CONTROLES =====
 document.addEventListener('keydown', (e) => {
     if (!currentPlayer) return;
     if (e.key === 'e' || e.key === 'E' || e.key === ' ') { e.preventDefault(); accionRecolectar(); return; }
@@ -959,6 +807,7 @@ function toggleHerramientas() {
     sub.classList.toggle('hidden');
 }
 
+// ===== ACCIONES DE JUEGO =====
 function accionRecolectar() {
     const x = gameState.player.x, y = gameState.player.y;
     const terrain = gameState.map[y][x];
@@ -1076,39 +925,33 @@ function accionDormir() {
     guardarEstado();
 }
 
+// ===== VERIFICACIONES DE PROXIMIDAD =====
 function verificarCercaniaMesa() {
-    const cerca = gameState.buildings.some(b => b.tipo === 'mesa' && Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y) <= 1);
     const panel = document.getElementById('crafting-panel');
-    if (cerca) { panel.classList.remove('hidden'); renderizarRecetasMesa(); }
-    else { panel.classList.add('hidden'); }
-}
-
-function obtenerGrupoConectado(campo) {
-    const visitados = new Set();
-    const cola = [campo];
-    const grupo = [];
-    visitados.add(`${campo.x},${campo.y}`);
-    while (cola.length > 0) {
-        const actual = cola.shift();
-        grupo.push(actual);
-        const adyacentes = gameState.farm.filter(f => {
-            if (visitados.has(`${f.x},${f.y}`)) return false;
-            const dist = Math.abs(f.x - actual.x) + Math.abs(f.y - actual.y);
-            return dist === 1;
-        });
-        adyacentes.forEach(a => {
-            visitados.add(`${a.x},${a.y}`);
-            cola.push(a);
-        });
+    
+    const cercaMesa = gameState.buildings.some(b => {
+        if (b.tipo !== 'mesa') return false;
+        return Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y) <= RADIO_MESA;
+    });
+    
+    const cercaRefugio = gameState.buildings.some(b => {
+        if (b.tipo !== 'refugio') return false;
+        return Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y) <= RADIO_REFUGIO;
+    });
+    
+    const zoneInfo = document.getElementById('crafting-zone-info');
+    
+    if (cercaMesa || cercaRefugio) {
+        panel.classList.remove('hidden');
+        if (zoneInfo) {
+            if (cercaMesa && cercaRefugio) zoneInfo.textContent = '(mesa + refugio)';
+            else if (cercaMesa) zoneInfo.textContent = '(mesa 3x3)';
+            else if (cercaRefugio) zoneInfo.textContent = '(refugio 15x15)';
+        }
+        renderizarRecetasMesa();
+    } else {
+        panel.classList.add('hidden');
     }
-    return grupo;
-}
-
-function calcularCosechaGrupo(grupo) {
-    const listos = grupo.filter(f => f.plantado && f.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO);
-    const base = listos.length * 20;
-    const bono = listos.length;
-    return base + bono;
 }
 
 function verificarCercaniaCampo() {
@@ -1135,6 +978,35 @@ function verificarCercaniaCampo() {
     } else {
         panel.classList.add('hidden');
     }
+}
+
+// ===== CULTIVOS CONECTADOS =====
+function obtenerGrupoConectado(campo) {
+    const visitados = new Set();
+    const cola = [campo];
+    const grupo = [];
+    visitados.add(`${campo.x},${campo.y}`);
+    while (cola.length > 0) {
+        const actual = cola.shift();
+        grupo.push(actual);
+        const adyacentes = gameState.farm.filter(f => {
+            if (visitados.has(`${f.x},${f.y}`)) return false;
+            const dist = Math.abs(f.x - actual.x) + Math.abs(f.y - actual.y);
+            return dist === 1;
+        });
+        adyacentes.forEach(a => {
+            visitados.add(`${a.x},${a.y}`);
+            cola.push(a);
+        });
+    }
+    return grupo;
+}
+
+function calcularCosechaGrupo(grupo) {
+    const listos = grupo.filter(f => f.plantado && f.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO);
+    const base = listos.length * 20;
+    const bono = listos.length;
+    return base + bono;
 }
 
 function accionPlantar() {
