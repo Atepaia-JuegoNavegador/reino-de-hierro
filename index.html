@@ -22,21 +22,28 @@
         <!-- JUEGO -->
         <div id="game-screen" class="screen hidden">
             <header class="top-bar">
-                <div class="top-resources">
-                    <span class="res-item">🪵 <span id="res-wood">0</span></span>
-                    <span class="res-item">🪨 <span id="res-stone">0</span></span>
-                    <span class="res-item">🍖 <span id="res-food">0</span></span>
-                    <span class="res-item res-total">📊 <span id="res-total">0</span> / <span id="res-limit">100</span></span>
+                <div class="top-group">
+                    <span class="res-item">🪵<span id="res-wood">0</span></span>
+                    <span class="res-item">🪨<span id="res-stone">0</span></span>
+                    <span class="res-item">🍖<span id="res-food">0</span></span>
+                    <span class="res-item res-total">📊<span id="res-total">0</span>/<span id="res-limit">100</span></span>
                 </div>
-                <div class="top-stats">
-                    <span class="stat-item health">❤️ <span id="stat-health">100</span></span>
-                    <span class="stat-item hunger">🍖 <span id="stat-hunger">100</span></span>
-                    <span class="stat-item energy">⚡ <span id="stat-energy">100</span></span>
+                <div class="top-group top-tools">
+                    <span class="tool-mini" id="tool-hacha">🪓<span class="tool-status">❌</span></span>
+                    <span class="tool-mini" id="tool-pico">⛏️<span class="tool-status">❌</span></span>
+                    <span class="tool-mini" id="tool-martillo">🔨<span class="tool-status">❌</span></span>
+                    <span class="tool-mini" id="tool-arco">🏹<span class="tool-status">❌</span></span>
                 </div>
-                <button class="btn-logros" onclick="mostrarLogros()">🏆 <span id="logros-count">0</span>/25</button>
-                <span class="top-time">Día <span id="game-day">1</span> - <span id="game-time">08:00</span></span>
+                <div class="top-group">
+                    <span class="stat-item health">❤️<span id="stat-health">100</span></span>
+                    <span class="stat-item hunger">🍗<span id="stat-hunger">100</span></span>
+                    <span class="stat-item energy">⚡<span id="stat-energy">100</span></span>
+                </div>
+                <span class="top-weather" id="weather-display">☀️ Soleado</span>
+                <button class="btn-logros" onclick="mostrarLogros()">🏆<span id="logros-count">0</span>/30</button>
+                <span class="top-time">Día <span id="game-day">1</span> <span id="game-time">08:00</span></span>
                 <span id="player-name" class="top-name">Superviviente</span>
-                <button class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
+                <button class="btn-logout" onclick="cerrarSesion()">🚪</button>
             </header>
 
             <main class="game-main">
@@ -45,8 +52,8 @@
                         <canvas id="game-canvas"></canvas>
                     </div>
                     <div class="controls-hint">
-                        <span>⬆️⬇️⬅️➡️ / WASD: Mover</span>
-                        <span>E: Recolectar</span>
+                        <span>WASD / Flechas: Mover</span>
+                        <span>E: Recolectar / Cosechar</span>
                         <span>Q: Atacar</span>
                         <span>Click: Atacar celda</span>
                     </div>
@@ -57,34 +64,32 @@
                 </div>
 
                 <div class="right-column">
-                    <div class="panel tools-panel">
-                        <h3>🔧 Herramientas</h3>
-                        <div class="tools-grid">
-                            <div class="tool-item" id="tool-hacha">🪓 Hacha: <span class="tool-status">❌</span></div>
-                            <div class="tool-item" id="tool-pico">⛏️ Pico: <span class="tool-status">❌</span></div>
-                            <div class="tool-item" id="tool-martillo">🔨 Martillo: <span class="tool-status">❌</span></div>
-                            <div class="tool-item" id="tool-arco">🏹 Arco: <span class="tool-status">❌</span></div>
-                        </div>
-                    </div>
-
                     <div class="panel actions-panel">
-                        <h3>⚡ Acciones rápidas</h3>
+                        <h3>⚡ Acciones</h3>
                         <button class="btn-action" onclick="accionRecolectar()">🌲 Recolectar (E)</button>
                         <button class="btn-action" onclick="accionConstruir('fogata')">🔥 Fogata (10🪵)</button>
-                        <button class="btn-action" onclick="accionConstruir('hacha')">🪓 Hacha (5🪵 3🪨)</button>
-                        <button class="btn-action" onclick="accionConstruir('pico')">⛏️ Pico (5🪵 5🪨)</button>
-                        <button class="btn-action" onclick="accionConstruir('martillo')">🔨 Martillo (3🪵 7🪨)</button>
-                        <button class="btn-action" onclick="accionConstruir('arco')">🏹 Arco (8🪵 2🪨)</button>
-                        <button class="btn-action" onclick="accionConstruir('mesa')">🔧 Mesa (15🪵 10🪨)</button>
                         <button class="btn-action" onclick="accionConstruir('antorcha')">🔦 Antorcha (5🪵)</button>
-                        <button class="btn-action" onclick="accionConstruir('muro')">🧱 Muro (3🪵 5🪨)</button>
-                        <button class="btn-action" onclick="accionConstruir('almacen')">📦 Almacén (15🪵 15🪨)</button>
+                        <button class="btn-action btn-toggle" onclick="toggleHerramientas()">🔧 Herramientas ▾</button>
+                        <div id="submenu-herramientas" class="submenu hidden">
+                            <button class="btn-action btn-sub" onclick="accionConstruir('hacha')">🪓 Hacha (5🪵 3🪨)</button>
+                            <button class="btn-action btn-sub" onclick="accionConstruir('pico')">⛏️ Pico (5🪵 5🪨)</button>
+                            <button class="btn-action btn-sub" onclick="accionConstruir('martillo')">🔨 Martillo (3🪵 7🪨)</button>
+                            <button class="btn-action btn-sub" onclick="accionConstruir('arco')">🏹 Arco (8🪵 2🪨)</button>
+                        </div>
+                        <button class="btn-action" onclick="accionConstruir('mesa')">🔧 Mesa (15🪵 10🪨)</button>
                         <button class="btn-action btn-sleep" onclick="accionDormir()">😴 Dormir</button>
                     </div>
 
                     <div id="crafting-panel" class="panel crafting-panel hidden">
-                        <h3>🔧 Mesa de Trabajo <span class="crafting-hint">(cerca)</span></h3>
+                        <h3>🔧 Mesa <span class="crafting-hint">(cerca)</span></h3>
                         <div id="crafting-list"></div>
+                    </div>
+
+                    <div id="farm-panel" class="panel farm-panel hidden">
+                        <h3>🌾 Campo de cultivo</h3>
+                        <div id="farm-info"></div>
+                        <button id="btn-plantar" class="btn-action" onclick="accionPlantar()">🌱 Plantar (2🍖)</button>
+                        <button id="btn-cosechar" class="btn-action" onclick="accionCosechar()">🌾 Cosechar</button>
                     </div>
                 </div>
             </main>
@@ -94,7 +99,7 @@
         <div id="modal-logros" class="modal-overlay hidden">
             <div class="modal-box">
                 <div class="modal-header">
-                    <h3>🏆 Logros (<span id="modal-logros-count">0</span>/25)</h3>
+                    <h3>🏆 Logros (<span id="modal-logros-count">0</span>/30)</h3>
                     <button class="modal-close" onclick="cerrarLogros()">✕</button>
                 </div>
                 <div class="modal-body" id="logros-list"></div>
