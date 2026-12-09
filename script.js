@@ -21,7 +21,7 @@ const gameState = {
 };
 
 const MAP_SIZE = 40;
-const TILE_SIZE = 20; // Más chico para ver más mapa
+const TILE_SIZE = 20;
 const TICK_RATE = 1000;
 const DAY_LENGTH = 24;
 
@@ -134,18 +134,16 @@ function inicializarJuego() {
         }
     }
     
-    // Posición inicial del jugador (centro)
     gameState.player.x = Math.floor(MAP_SIZE / 2);
     gameState.player.y = Math.floor(MAP_SIZE / 2);
     gameState.map[gameState.player.y][gameState.player.x] = TERRAIN.GRASS;
     
-    // FORZAR recursos cerca del jugador (radio de 6 celdas) para que no empiece vacío
     for (let dy = -6; dy <= 6; dy++) {
         for (let dx = -6; dx <= 6; dx++) {
             const nx = gameState.player.x + dx;
             const ny = gameState.player.y + dy;
             if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
-                if (dx === 0 && dy === 0) continue; // La celda del jugador queda vacía
+                if (dx === 0 && dy === 0) continue;
                 const rand = Math.random();
                 if (rand < 0.25) gameState.map[ny][nx] = TERRAIN.TREE;
                 else if (rand < 0.40) gameState.map[ny][nx] = TERRAIN.ROCK;
@@ -212,17 +210,31 @@ function regenerarRecursos() {
     }
 }
 
+// ===== RENDERIZADO CORREGIDO =====
 function renderizarMapa() {
+    if (!ctx) return;
+    
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     
+    // Calcular cuántos tiles caben en el canvas
+    const tilesX = Math.ceil(canvas.width / TILE_SIZE);
+    const tilesY = Math.ceil(canvas.height / TILE_SIZE);
+    
+    // Calcular el rango de tiles visibles centrado en el jugador
+    const startX = Math.max(0, gameState.player.x - Math.floor(tilesX / 2));
+    const startY = Math.max(0, gameState.player.y - Math.floor(tilesY / 2));
+    const endX = Math.min(MAP_SIZE, startX + tilesX + 1);
+    const endY = Math.min(MAP_SIZE, startY + tilesY + 1);
+    
+    // Calcular offset para centrar al jugador
     const offsetX = (canvas.width / 2) - (gameState.player.x * TILE_SIZE) - (TILE_SIZE / 2);
     const offsetY = (canvas.height / 2) - (gameState.player.y * TILE_SIZE) - (TILE_SIZE / 2);
 
-    for (let y = 0; y < MAP_SIZE; y++) {
-        for (let x = 0; x < MAP_SIZE; x++) {
+    // Renderizar solo tiles visibles
+    for (let y = startY; y < endY; y++) {
+        for (let x = startX; x < endX; x++) {
             const screenX = x * TILE_SIZE + offsetX;
             const screenY = y * TILE_SIZE + offsetY;
-            if (screenX < -TILE_SIZE || screenX > canvas.width || screenY < -TILE_SIZE || screenY > canvas.height) continue;
 
             const terrain = gameState.map[y][x];
             
@@ -235,12 +247,10 @@ function renderizarMapa() {
             ctx.lineWidth = 0.5;
             ctx.strokeRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
 
-            // Dibujar recursos con formas simples (no emojis, más confiable)
+            // Dibujar recursos
             if (terrain === TERRAIN.TREE) {
-                // Tronco
                 ctx.fillStyle = '#4a2a0a';
                 ctx.fillRect(screenX + 8, screenY + 12, 4, 8);
-                // Copa
                 ctx.fillStyle = '#1a4a0a';
                 ctx.beginPath();
                 ctx.arc(screenX + 10, screenY + 8, 7, 0, Math.PI * 2);
@@ -298,15 +308,15 @@ function renderizarMapa() {
         }
     }
 
-    // Jugador (círculo azul, SIEMPRE visible)
-    const playerScreenX = gameState.player.x * TILE_SIZE + offsetX;
-    const playerScreenY = gameState.player.y * TILE_SIZE + offsetY;
+    // Jugador SIEMPRE en el centro
+    const playerScreenX = canvas.width / 2;
+    const playerScreenY = canvas.height / 2;
     ctx.fillStyle = '#3498db';
     ctx.beginPath();
-    ctx.arc(playerScreenX + TILE_SIZE/2, playerScreenY + TILE_SIZE/2, TILE_SIZE/2 - 2, 0, Math.PI * 2);
+    ctx.arc(playerScreenX, playerScreenY, TILE_SIZE / 2 - 2, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
     // Efecto noche
@@ -320,21 +330,18 @@ function renderizarMapa() {
 document.addEventListener('keydown', (e) => {
     if (!currentPlayer) return;
     
-    // Tecla E o ESPACIO para recolectar
     if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
         e.preventDefault();
         accionRecolectar();
         return;
     }
     
-    // Tecla D para dormir
     if (e.key === 'd' || e.key === 'D') {
         e.preventDefault();
         accionDormir();
         return;
     }
     
-    // Movimiento
     let newX = gameState.player.x, newY = gameState.player.y;
     switch (e.key) {
         case 'ArrowUp': case 'w': case 'W': newY--; break;
@@ -376,7 +383,7 @@ function accionRecolectar() {
             gameState.map[y][x] = TERRAIN.GRASS;
             break;
         default:
-            mostrarMensaje('❌ No hay nada que recolectar aquí. Buscá un 🌲, 🪨 o 🌿');
+            mostrarMensaje('❌ No hay nada que recolectar aquí.');
             return;
     }
 
@@ -612,7 +619,7 @@ async function guardarEstado() {
     try {
         await db.from('players').update({ game_state: estadoStr, achievements: JSON.stringify(gameState.logros) }).eq('id', currentPlayer.id);
     } catch (e) {
-        console.log('Guardado local OK, Supabase falló (normal en desarrollo)');
+        console.log('Guardado local OK, Supabase falló');
     }
 }
 
