@@ -104,6 +104,12 @@ const FARM_TIEMPO_CRECIMIENTO = 3;
 const MAX_ENERGY = 500;
 const RADIO_MESA = 1;
 const RADIO_REFUGIO = 7;
+const CLIMAS = {
+    soleado: { nombre: 'Soleado', icono: '☀️', efecto: 'Normal', regenRecursos: 1.0, consumoEnergia: 1 },
+    lluvia: { nombre: 'Lluvia', icono: '🌧️', efecto: 'Recursos x1.5', regenRecursos: 1.5, consumoEnergia: 2 },
+    sequia: { nombre: 'Sequía', icono: '🌵', efecto: 'Sin regen, hambre +1', regenRecursos: 0, consumoEnergia: 1 },
+    tormenta: { nombre: 'Tormenta', icono: '⛈️', efecto: 'Lobos x2', regenRecursos: 1.0, consumoEnergia: 3 }
+};
 
 // Tipos de tile en el mapa
 const TILE_TIERRA_1 = { fila: 3, col: 3 };
@@ -204,7 +210,18 @@ async function entrarJuego() {
     if (existing) {
         currentPlayer = existing;
         if (existing.game_state) {
-            try { Object.assign(gameState, JSON.parse(existing.game_state)); } catch (e) { inicializarJuego(); }
+    try {
+        const parsed = JSON.parse(existing.game_state);
+        // Detectar formato viejo: si map[0][0] es un número, es formato viejo
+        if (typeof parsed.map?.[0]?.[0] === 'number') {
+            console.log('🔄 Formato viejo detectado, reiniciando mapa');
+            Object.assign(gameState, parsed);
+            inicializarJuego(); // regenera el mapa nuevo pero mantiene otros datos
+        } else {
+            Object.assign(gameState, parsed);
+        }
+    } catch (e) { inicializarJuego(); }
+}
         } else { inicializarJuego(); }
         if (existing.achievements) {
             try { gameState.logros = JSON.parse(existing.achievements); } catch (e) { gameState.logros = []; }
@@ -572,7 +589,7 @@ function renderizarMapa() {
             const screenX = x * TILE;
             const screenY = y * TILE;
             if (mapX < 0 || mapX >= MAP_SIZE || mapY < 0 || mapY >= MAP_SIZE) continue;
-            const tile = gameState.map[mapY][mapX];
+            const tile = gameState.map[mapY]?.[mapX] || { tipo: 'tierra', fila: 3, col: 3 };
 
             // Dibujar el tile
             dibujarTilePorPos(tile.fila, tile.col, screenX, screenY, TILE);
