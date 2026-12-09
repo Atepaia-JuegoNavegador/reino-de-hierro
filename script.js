@@ -103,11 +103,162 @@ window.addEventListener('DOMContentLoaded', () => {
 function ajustarCanvas() {
     const wrapper = document.querySelector('.canvas-wrapper');
     if (!wrapper || !canvas) return;
-    // El wrapper debe ser visible para medir correctamente
     if (wrapper.offsetWidth === 0) return;
-    const size = Math.min(wrapper.clientWidth - 4, wrapper.clientHeight - 4, 800);
-    canvas.width = Math.max(400, size);
-    canvas.height = Math.max(400, size);
+    canvas.width = wrapper.clientWidth - 4;
+    canvas.height = wrapper.clientHeight - 4;
+}
+
+function renderizarMapa() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Calcular TILE_SIZE para que el mapa completo quepa
+    const tileW = canvas.width / MAP_SIZE;
+    const tileH = canvas.height / MAP_SIZE;
+    const TILE = Math.min(tileW, tileH);
+    
+    // Centrar el mapa en el canvas
+    const mapWidth = TILE * MAP_SIZE;
+    const mapHeight = TILE * MAP_SIZE;
+    const offsetX = (canvas.width - mapWidth) / 2;
+    const offsetY = (canvas.height - mapHeight) / 2;
+
+    for (let y = 0; y < MAP_SIZE; y++) {
+        for (let x = 0; x < MAP_SIZE; x++) {
+            const screenX = offsetX + x * TILE;
+            const screenY = offsetY + y * TILE;
+
+            const terrain = gameState.map[y][x];
+            ctx.fillStyle = '#2d5016';
+            ctx.fillRect(screenX, screenY, TILE, TILE);
+            ctx.strokeStyle = '#1f3a0f';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(screenX, screenY, TILE, TILE);
+
+            if (terrain === TERRAIN.TREE) {
+                ctx.fillStyle = '#4a2a0a';
+                ctx.fillRect(screenX + TILE*0.4, screenY + TILE*0.6, TILE*0.2, TILE*0.4);
+                ctx.fillStyle = '#1a4a0a';
+                ctx.beginPath();
+                ctx.arc(screenX + TILE/2, screenY + TILE*0.4, TILE*0.35, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (terrain === TERRAIN.ROCK) {
+                ctx.fillStyle = '#888';
+                ctx.beginPath();
+                ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#aaa';
+                ctx.beginPath();
+                ctx.arc(screenX + TILE*0.4, screenY + TILE*0.4, TILE*0.15, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (terrain === TERRAIN.BUSH) {
+                ctx.fillStyle = '#4a7c23';
+                ctx.beginPath();
+                ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#6a9c43';
+                ctx.beginPath();
+                ctx.arc(screenX + TILE*0.6, screenY + TILE*0.45, TILE*0.15, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const building = gameState.buildings.find(b => b.x === x && b.y === y);
+            if (building) {
+                const colores = { fogata: '#ff6600', refugio: '#8b4513', almacen: '#654321', mesa: '#a0522d', cama: '#d2691e', muro: '#555', trampa: '#8b7355', antorcha: '#ffaa00' };
+                ctx.fillStyle = colores[building.tipo] || '#8b4513';
+                ctx.fillRect(screenX + TILE*0.1, screenY + TILE*0.1, TILE*0.8, TILE*0.8);
+                ctx.strokeStyle = '#c9a96e';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(screenX + TILE*0.1, screenY + TILE*0.1, TILE*0.8, TILE*0.8);
+            }
+        }
+    }
+
+    // Enemigos
+    gameState.enemies.forEach(lobo => {
+        const screenX = offsetX + lobo.x * TILE;
+        const screenY = offsetY + lobo.y * TILE;
+        ctx.fillStyle = '#555';
+        ctx.beginPath();
+        ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#c0392b';
+        ctx.fillRect(screenX + TILE*0.1, screenY - TILE*0.1, TILE*0.8, TILE*0.15);
+        ctx.fillStyle = '#27ae60';
+        ctx.fillRect(screenX + TILE*0.1, screenY - TILE*0.1, TILE*0.8 * (lobo.health / lobo.maxHealth), TILE*0.15);
+    });
+
+    // Jugador
+    const playerScreenX = offsetX + gameState.player.x * TILE;
+    const playerScreenY = offsetY + gameState.player.y * TILE;
+    ctx.fillStyle = '#3498db';
+    ctx.beginPath();
+    ctx.arc(playerScreenX + TILE/2, playerScreenY + TILE/2, TILE*0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dirección
+    const dirX = playerScreenX + TILE/2 + lastDirection.x * TILE;
+    const dirY = playerScreenY + TILE/2 + lastDirection.y * TILE;
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(playerScreenX + TILE/2, playerScreenY + TILE/2);
+    ctx.lineTo(dirX, dirY);
+    ctx.stroke();
+
+    // Oscuridad nocturna
+    if (esNoche()) {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.fillStyle = 'rgba(0, 0, 30, 0.85)';
+        tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        tempCtx.globalCompositeOperation = 'destination-out';
+        
+        const gradienteJugador = tempCtx.createRadialGradient(
+            playerScreenX + TILE/2, playerScreenY + TILE/2, 0,
+            playerScreenX + TILE/2, playerScreenY + TILE/2, TILE * 3
+        );
+        gradienteJugador.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        gradienteJugador.addColorStop(0.5, 'rgba(255, 255, 255, 0.7)');
+        gradienteJugador.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        tempCtx.fillStyle = gradienteJugador;
+        tempCtx.beginPath();
+        tempCtx.arc(playerScreenX + TILE/2, playerScreenY + TILE/2, TILE * 3, 0, Math.PI * 2);
+        tempCtx.fill();
+        
+        gameState.buildings.filter(b => b.tipo === 'antorcha').forEach(antorcha => {
+            const ax = offsetX + antorcha.x * TILE + TILE/2;
+            const ay = offsetY + antorcha.y * TILE + TILE/2;
+            const gradiente = tempCtx.createRadialGradient(ax, ay, 0, ax, ay, TILE * 4);
+            gradiente.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradiente.addColorStop(0.6, 'rgba(255, 255, 255, 0.6)');
+            gradiente.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            tempCtx.fillStyle = gradiente;
+            tempCtx.beginPath();
+            tempCtx.arc(ax, ay, TILE * 4, 0, Math.PI * 2);
+            tempCtx.fill();
+        });
+        
+        gameState.buildings.filter(b => b.tipo === 'fogata').forEach(fogata => {
+            const fx = offsetX + fogata.x * TILE + TILE/2;
+            const fy = offsetY + fogata.y * TILE + TILE/2;
+            const gradiente = tempCtx.createRadialGradient(fx, fy, 0, fx, fy, TILE * 2);
+            gradiente.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+            gradiente.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            tempCtx.fillStyle = gradiente;
+            tempCtx.beginPath();
+            tempCtx.arc(fx, fy, TILE * 2, 0, Math.PI * 2);
+            tempCtx.fill();
+        });
+        
+        tempCtx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(tempCanvas, 0, 0);
+    }
 }
 
 async function entrarJuego() {
@@ -724,3 +875,24 @@ async function guardarEstado() {
 function cerrarSesion() {
     if (confirm('¿Salir?')) { guardarEstado(); localStorage.removeItem('supervivenciaUser'); location.reload(); }
 }
+canvas?.addEventListener('click', (e) => {
+    if (!currentPlayer) return;
+    const rect = canvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+    
+    const tileW = canvas.width / MAP_SIZE;
+    const tileH = canvas.height / MAP_SIZE;
+    const TILE = Math.min(tileW, tileH);
+    const mapWidth = TILE * MAP_SIZE;
+    const mapHeight = TILE * MAP_SIZE;
+    const offsetX = (canvas.width - mapWidth) / 2;
+    const offsetY = (canvas.height - mapHeight) / 2;
+    
+    const tileX = Math.floor((clickX - offsetX) / TILE);
+    const tileY = Math.floor((clickY - offsetY) / TILE);
+    
+    if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) {
+        atacarEnemigo(tileX, tileY);
+    }
+});

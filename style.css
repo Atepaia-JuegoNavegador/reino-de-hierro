@@ -197,20 +197,15 @@ body { font-family: 'Courier New', monospace; background-color: #1a1a1a; color: 
 }
 
 .tools-grid {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 4px;
 }
 
 .tool-item {
-    flex: 1 1 45%;
-    min-width: 100px;
     padding: 2px 0;
     color: #d4d4d4;
     font-size: 0.75rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .crafting-hint { font-size: 0.7rem; color: #27ae60; font-weight: normal; }
