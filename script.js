@@ -540,19 +540,19 @@ function renderizarMapa() {
             if (terrain === TERRAIN.GRASS) {
                 ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                // dibujarTilePorPos(0, 0, screenX, screenY, TILE); // pasto
+                dibujarTilePorPos(0, 0, screenX, screenY, TILE); // pasto
             } else if (terrain === TERRAIN.TREE) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                // dibujarTilePorPos(4, 0, screenX, screenY, TILE); // arbol
+                dibujarTilePorPos(1, 4, screenX, screenY, TILE); // árbol
             } else if (terrain === TERRAIN.ROCK) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                // dibujarTilePorPos(4, 8, screenX, screenY, TILE); // roca
+                dibujarTilePorPos(0, 11, screenX, screenY, TILE); // roca
             } else if (terrain === TERRAIN.BUSH) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                // dibujarTilePorPos(4, 4, screenX, screenY, TILE); // arbusto
+                dibujarTilePorPos(0, 2, screenX, screenY, TILE); // arbusto
             }
 
             // Edificios (dibujos básicos por ahora)
