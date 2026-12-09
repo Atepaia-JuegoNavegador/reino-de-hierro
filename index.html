@@ -40,7 +40,6 @@
             </header>
 
             <main class="game-main">
-                <!-- COLUMNA IZQUIERDA: Mapa + Log -->
                 <div class="left-column">
                     <div class="canvas-wrapper">
                         <canvas id="game-canvas"></canvas>
@@ -57,7 +56,6 @@
                     </div>
                 </div>
 
-                <!-- COLUMNA DERECHA: Solo herramientas, acciones y mesa -->
                 <div class="right-column">
                     <div class="panel tools-panel">
                         <h3>🔧 Herramientas</h3>
@@ -80,6 +78,7 @@
                         <button class="btn-action" onclick="accionConstruir('mesa')">🔧 Mesa (15🪵 10🪨)</button>
                         <button class="btn-action" onclick="accionConstruir('antorcha')">🔦 Antorcha (5🪵)</button>
                         <button class="btn-action" onclick="accionConstruir('muro')">🧱 Muro (3🪵 5🪨)</button>
+                        <button class="btn-action" onclick="accionConstruir('almacen')">📦 Almacén (15🪵 15🪨)</button>
                         <button class="btn-action btn-sleep" onclick="accionDormir()">😴 Dormir</button>
                     </div>
 
