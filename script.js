@@ -21,10 +21,9 @@ const gameState = {
 };
 
 const MAP_SIZE = 40;
-const TILE_SIZE = 30;
+const TILE_SIZE = 20; // Más chico para ver más mapa
 const TICK_RATE = 1000;
 const DAY_LENGTH = 24;
-const VIEW_TILES = 10; // 10 tiles visibles en cada dirección desde el jugador
 
 const TERRAIN = { GRASS: 0, TREE: 1, ROCK: 2, BUSH: 3 };
 
@@ -128,15 +127,34 @@ function inicializarJuego() {
         gameState.map[y] = [];
         for (let x = 0; x < MAP_SIZE; x++) {
             const rand = Math.random();
-            if (rand < 0.70) gameState.map[y][x] = TERRAIN.GRASS;
-            else if (rand < 0.85) gameState.map[y][x] = TERRAIN.TREE;
-            else if (rand < 0.95) gameState.map[y][x] = TERRAIN.ROCK;
+            if (rand < 0.65) gameState.map[y][x] = TERRAIN.GRASS;
+            else if (rand < 0.82) gameState.map[y][x] = TERRAIN.TREE;
+            else if (rand < 0.93) gameState.map[y][x] = TERRAIN.ROCK;
             else gameState.map[y][x] = TERRAIN.BUSH;
         }
     }
+    
+    // Posición inicial del jugador (centro)
     gameState.player.x = Math.floor(MAP_SIZE / 2);
     gameState.player.y = Math.floor(MAP_SIZE / 2);
     gameState.map[gameState.player.y][gameState.player.x] = TERRAIN.GRASS;
+    
+    // FORZAR recursos cerca del jugador (radio de 6 celdas) para que no empiece vacío
+    for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -6; dx <= 6; dx++) {
+            const nx = gameState.player.x + dx;
+            const ny = gameState.player.y + dy;
+            if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
+                if (dx === 0 && dy === 0) continue; // La celda del jugador queda vacía
+                const rand = Math.random();
+                if (rand < 0.25) gameState.map[ny][nx] = TERRAIN.TREE;
+                else if (rand < 0.40) gameState.map[ny][nx] = TERRAIN.ROCK;
+                else if (rand < 0.50) gameState.map[ny][nx] = TERRAIN.BUSH;
+                else gameState.map[ny][nx] = TERRAIN.GRASS;
+            }
+        }
+    }
+    
     gameState.logros = [];
 }
 
@@ -150,14 +168,23 @@ function iniciarLoops() {
 function tickJuego() {
     gameState.time.minute += 10;
     if (gameState.time.minute >= 60) { gameState.time.minute = 0; gameState.time.hour += 1; }
-    if (gameState.time.hour >= DAY_LENGTH) { gameState.time.hour = 0; gameState.time.day += 1; gameState.stats.diasSobrevividos++; verificarLogro('primer_dia', gameState.stats.diasSobrevividos >= 1); verificarLogro('superviviente', gameState.stats.diasSobrevividos >= 7); verificarLogro('veterano', gameState.stats.diasSobrevividos >= 30); verificarLogro('leyenda', gameState.stats.diasSobrevividos >= 100); }
+    if (gameState.time.hour >= DAY_LENGTH) {
+        gameState.time.hour = 0;
+        gameState.time.day += 1;
+        gameState.stats.diasSobrevividos++;
+        verificarLogro('primer_dia', gameState.stats.diasSobrevividos >= 1);
+        verificarLogro('superviviente', gameState.stats.diasSobrevividos >= 7);
+        verificarLogro('veterano', gameState.stats.diasSobrevividos >= 30);
+        verificarLogro('leyenda', gameState.stats.diasSobrevividos >= 100);
+    }
 
     if (gameState.time.minute === 0) {
         gameState.player.hunger = Math.max(0, gameState.player.hunger - 1);
         const esNoche = gameState.time.hour >= 20 || gameState.time.hour < 6;
         gameState.player.energy = Math.max(0, gameState.player.energy - (esNoche ? 2 : 1));
-        // Regeneración pasiva de 1 energía cada 2 horas de día
-        if (!esNoche && gameState.time.hour % 2 === 0) { gameState.player.energy = Math.min(100, gameState.player.energy + 1); }
+        if (!esNoche && gameState.time.hour % 2 === 0) {
+            gameState.player.energy = Math.min(100, gameState.player.energy + 1);
+        }
     }
 
     if (gameState.player.hunger === 0) gameState.player.health = Math.max(0, gameState.player.health - 2);
@@ -166,8 +193,6 @@ function tickJuego() {
 
     if (gameState.time.hour === 0 && gameState.time.minute === 0) regenerarRecursos();
     if (gameState.time.minute === 0 && gameState.time.hour % 5 === 0) guardarEstado();
-
-    // Ataques nocturnos a las 2 AM
     if (gameState.time.hour === 2 && gameState.time.minute === 0) verificarAtaqueNocturno();
 
     actualizarUI();
@@ -189,6 +214,7 @@ function regenerarRecursos() {
 
 function renderizarMapa() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
     const offsetX = (canvas.width / 2) - (gameState.player.x * TILE_SIZE) - (TILE_SIZE / 2);
     const offsetY = (canvas.height / 2) - (gameState.player.y * TILE_SIZE) - (TILE_SIZE / 2);
 
@@ -199,25 +225,59 @@ function renderizarMapa() {
             if (screenX < -TILE_SIZE || screenX > canvas.width || screenY < -TILE_SIZE || screenY > canvas.height) continue;
 
             const terrain = gameState.map[y][x];
+            
+            // Pasto base
             ctx.fillStyle = '#2d5016';
             ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+            
+            // Bordes sutiles
+            ctx.strokeStyle = '#1f3a0f';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
 
-            ctx.font = '20px Arial';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            if (terrain === TERRAIN.TREE) ctx.fillText('🌲', screenX + TILE_SIZE/2, screenY + TILE_SIZE/2);
-            else if (terrain === TERRAIN.ROCK) ctx.fillText('🪨', screenX + TILE_SIZE/2, screenY + TILE_SIZE/2);
-            else if (terrain === TERRAIN.BUSH) ctx.fillText('🌿', screenX + TILE_SIZE/2, screenY + TILE_SIZE/2);
+            // Dibujar recursos con formas simples (no emojis, más confiable)
+            if (terrain === TERRAIN.TREE) {
+                // Tronco
+                ctx.fillStyle = '#4a2a0a';
+                ctx.fillRect(screenX + 8, screenY + 12, 4, 8);
+                // Copa
+                ctx.fillStyle = '#1a4a0a';
+                ctx.beginPath();
+                ctx.arc(screenX + 10, screenY + 8, 7, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (terrain === TERRAIN.ROCK) {
+                ctx.fillStyle = '#888';
+                ctx.beginPath();
+                ctx.arc(screenX + 10, screenY + 10, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#aaa';
+                ctx.beginPath();
+                ctx.arc(screenX + 8, screenY + 8, 3, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (terrain === TERRAIN.BUSH) {
+                ctx.fillStyle = '#4a7c23';
+                ctx.beginPath();
+                ctx.arc(screenX + 10, screenY + 10, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#6a9c43';
+                ctx.beginPath();
+                ctx.arc(screenX + 12, screenY + 9, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
 
+            // Edificios
             const building = gameState.buildings.find(b => b.x === x && b.y === y);
             if (building) {
-                ctx.font = '22px Arial';
-                const iconos = { fogata: '🔥', refugio: '🏠', almacen: '📦', mesa: '🔧', cama: '🛏️', muro: '🧱', trampa: '🪤' };
-                ctx.fillText(iconos[building.tipo] || '🏗️', screenX + TILE_SIZE/2, screenY + TILE_SIZE/2);
+                ctx.fillStyle = '#8b4513';
+                ctx.fillRect(screenX + 2, screenY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                ctx.strokeStyle = '#c9a96e';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(screenX + 2, screenY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
             }
         }
     }
 
+    // Destacar celdas cercanas a mesa de trabajo
     const mesaCercana = gameState.buildings.find(b => {
         if (b.tipo !== 'mesa') return false;
         const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y);
@@ -238,19 +298,43 @@ function renderizarMapa() {
         }
     }
 
+    // Jugador (círculo azul, SIEMPRE visible)
     const playerScreenX = gameState.player.x * TILE_SIZE + offsetX;
     const playerScreenY = gameState.player.y * TILE_SIZE + offsetY;
-    ctx.font = '24px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🧍', playerScreenX + TILE_SIZE/2, playerScreenY + TILE_SIZE/2);
+    ctx.fillStyle = '#3498db';
+    ctx.beginPath();
+    ctx.arc(playerScreenX + TILE_SIZE/2, playerScreenY + TILE_SIZE/2, TILE_SIZE/2 - 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
+    // Efecto noche
     const esNoche = gameState.time.hour >= 20 || gameState.time.hour < 6;
-    if (esNoche) { ctx.fillStyle = 'rgba(0, 0, 50, 0.4)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    if (esNoche) {
+        ctx.fillStyle = 'rgba(0, 0, 50, 0.4)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 }
 
 document.addEventListener('keydown', (e) => {
     if (!currentPlayer) return;
+    
+    // Tecla E o ESPACIO para recolectar
+    if (e.key === 'e' || e.key === 'E' || e.key === ' ') {
+        e.preventDefault();
+        accionRecolectar();
+        return;
+    }
+    
+    // Tecla D para dormir
+    if (e.key === 'd' || e.key === 'D') {
+        e.preventDefault();
+        accionDormir();
+        return;
+    }
+    
+    // Movimiento
     let newX = gameState.player.x, newY = gameState.player.y;
     switch (e.key) {
         case 'ArrowUp': case 'w': case 'W': newY--; break;
@@ -292,7 +376,7 @@ function accionRecolectar() {
             gameState.map[y][x] = TERRAIN.GRASS;
             break;
         default:
-            mostrarMensaje('❌ No hay nada que recolectar aquí.');
+            mostrarMensaje('❌ No hay nada que recolectar aquí. Buscá un 🌲, 🪨 o 🌿');
             return;
     }
 
@@ -364,7 +448,7 @@ function accionConstruir(tipo) {
 
 function accionDormir() {
     const tieneRefugio = gameState.buildings.some(b => { const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y); return b.tipo === 'refugio' && dist <= 1; });
-    if (!tieneRefugio) { mostrarMensaje('🏠 Necesitas estar junto a un refugio para dormir.'); return; }
+    if (!tieneRefugio) { mostrarMensaje('🏠 Necesitás estar junto a un refugio para dormir.'); return; }
 
     const tieneCama = gameState.buildings.some(b => { const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y); return b.tipo === 'cama' && dist <= 1; });
 
@@ -406,7 +490,7 @@ function renderizarRecetasMesa() {
         div.innerHTML = `<div class="crafting-recipe-name">${receta.nombre}</div><div class="crafting-recipe-cost">🪵${costoWood} 🪨${costoStone} ⚡${receta.energia}</div><div class="crafting-recipe-effect">${receta.efecto}</div><button class="crafting-btn" ${!puedeCraftear ? 'disabled' : ''} onclick="accionConstruir('${key}')">${puedeCraftear ? '🔧 Construir' : '❌ Faltan recursos'}</button>`;
         lista.appendChild(div);
     }
-    if (lista.children.length === 0) lista.innerHTML = '<p style="color:#888; font-size:0.85rem;">Ya construiste todo lo disponible.</p>';
+    if (lista.children.length === 0) lista.innerHTML = '<p style="color:#888; font-size:0.8rem;">Ya construiste todo lo disponible.</p>';
 }
 
 function actualizarPanelHerramientas() {
@@ -420,7 +504,6 @@ function actualizarPanelHerramientas() {
     });
 }
 
-// ===== SISTEMA DE AMENAZAS NOCTURNAS =====
 function verificarAtaqueNocturno() {
     const tieneRefugio = gameState.buildings.some(b => b.tipo === 'refugio');
     const probAtaque = tieneRefugio ? 0.10 : 0.30;
@@ -472,7 +555,6 @@ function esconderseAtaque() {
     guardarEstado();
 }
 
-// ===== SISTEMA DE LOGROS =====
 function verificarLogro(id, condicion) {
     if (!condicion) return;
     if (gameState.logros.includes(id)) return;
@@ -527,7 +609,11 @@ async function guardarEstado() {
     if (!currentPlayer) return;
     const estadoStr = JSON.stringify(gameState);
     localStorage.setItem('supervivenciaBackup', estadoStr);
-    await db.from('players').update({ game_state: estadoStr, achievements: JSON.stringify(gameState.logros) }).eq('id', currentPlayer.id);
+    try {
+        await db.from('players').update({ game_state: estadoStr, achievements: JSON.stringify(gameState.logros) }).eq('id', currentPlayer.id);
+    } catch (e) {
+        console.log('Guardado local OK, Supabase falló (normal en desarrollo)');
+    }
 }
 
 function cerrarSesion() {

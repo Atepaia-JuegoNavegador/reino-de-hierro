@@ -14,67 +14,142 @@ body { font-family: 'Courier New', monospace; background-color: #1a1a1a; color: 
 .msg.error { color: #c0392b; }
 .msg.success { color: #27ae60; }
 
-header { display: flex; justify-content: space-between; align-items: center; background: #2a2a2a; border: 2px solid #4a3a2a; padding: 15px 20px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
-.player-info { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
-.player-info span { font-size: 1.1rem; color: #c9a96e; }
+header { display: flex; justify-content: space-between; align-items: center; background: #2a2a2a; border: 2px solid #4a3a2a; padding: 12px 20px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+.player-info { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+.player-info span { font-size: 1rem; color: #c9a96e; }
 .day { background: #4a3a2a; padding: 4px 10px; border-radius: 3px; }
-.stats { display: flex; gap: 20px; flex-wrap: wrap; }
-.stats span { font-size: 1.1rem; }
+.stats { display: flex; gap: 15px; flex-wrap: wrap; }
+.stats span { font-size: 1rem; }
 .health { color: #e74c3c; }
 .hunger { color: #e67e22; }
 .energy { color: #f1c40f; }
-
-.btn-logout, .btn-logros { padding: 6px 14px; background: #4a3a2a; color: #c9a96e; border: 1px solid #c9a96e; cursor: pointer; font-family: inherit; font-size: 0.9rem; }
+.header-buttons { display: flex; gap: 8px; }
+.btn-logout, .btn-logros { padding: 6px 12px; background: #4a3a2a; color: #c9a96e; border: 1px solid #c9a96e; cursor: pointer; font-family: inherit; font-size: 0.85rem; }
 .btn-logout:hover { background: #c0392b; color: #fff; border-color: #e74c3c; }
 .btn-logros:hover { background: #8b4513; }
 
 main { display: flex; justify-content: center; }
-.game-container { display: flex; gap: 20px; background: #2a2a2a; border: 2px solid #4a3a2a; padding: 20px; flex-wrap: wrap; justify-content: center; }
-#game-canvas { border: 2px solid #4a3a2a; background: #0f0f0f; }
-.controls { display: flex; flex-direction: column; gap: 15px; min-width: 280px; }
 
-.resources-panel, .tools-panel, .actions-panel, .crafting-panel, .threat-panel { background: #1a1a1a; border: 1px solid #4a3a2a; padding: 12px; }
-.resources-panel h3, .tools-panel h3, .actions-panel h3, .crafting-panel h3, .threat-panel h3 { color: #c9a96e; margin-bottom: 10px; border-bottom: 1px solid #4a3a2a; padding-bottom: 5px; font-size: 1rem; }
-.crafting-hint { font-size: 0.8rem; color: #27ae60; font-weight: normal; }
-.resource-item, .tool-item { padding: 4px 0; color: #d4d4d4; font-size: 0.9rem; }
+/* LAYOUT PRINCIPAL: Canvas + Panel lado a lado */
+.game-layout {
+    display: flex;
+    gap: 15px;
+    background: #2a2a2a;
+    border: 2px solid #4a3a2a;
+    padding: 15px;
+    align-items: flex-start;
+}
+
+.canvas-container {
+    flex-shrink: 0;
+}
+
+#game-canvas {
+    border: 2px solid #4a3a2a;
+    background: #0f0f0f;
+    display: block;
+}
+
+.controls-hint {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: #888;
+    background: #1a1a1a;
+    padding: 6px 10px;
+    border: 1px solid #4a3a2a;
+}
+
+/* Panel lateral */
+.side-panel {
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.resources-panel, .tools-panel, .actions-panel, .crafting-panel, .threat-panel {
+    background: #1a1a1a;
+    border: 1px solid #4a3a2a;
+    padding: 10px;
+}
+
+.resources-panel h3, .tools-panel h3, .actions-panel h3, .crafting-panel h3, .threat-panel h3 {
+    color: #c9a96e;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #4a3a2a;
+    padding-bottom: 4px;
+    font-size: 0.95rem;
+}
+
+.crafting-hint { font-size: 0.75rem; color: #27ae60; font-weight: normal; }
+.resource-item, .tool-item { padding: 3px 0; color: #d4d4d4; font-size: 0.85rem; }
 .tool-status.disponibile { color: #27ae60; }
 
-.actions-panel button, .crafting-btn, .threat-btn { width: 100%; padding: 8px; margin: 4px 0; background: #4a3a2a; color: #c9a96e; border: 1px solid #c9a96e; cursor: pointer; font-family: inherit; font-size: 0.85rem; text-align: left; }
-.actions-panel button:hover, .crafting-btn:hover, .threat-btn:hover { background: #5a4a3a; }
-.actions-panel button:disabled, .crafting-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.crafting-btn { background: #2d5016; border-color: #4a7c23; color: #fff; }
-.crafting-btn:disabled { background: #4a3a2a; border-color: #666; color: #888; }
-.threat-btn { background: #c0392b; border-color: #e74c3c; color: #fff; text-align: center; font-weight: bold; }
+.btn-action {
+    width: 100%;
+    padding: 7px 10px;
+    margin: 3px 0;
+    background: #4a3a2a;
+    color: #c9a96e;
+    border: 1px solid #c9a96e;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.8rem;
+    text-align: left;
+}
+.btn-action:hover { background: #5a4a3a; }
+.btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-sleep { background: #2d5016; border-color: #4a7c23; color: #fff; }
+
+.crafting-panel { border-color: #4a7c23; }
+.crafting-btn {
+    width: 100%;
+    padding: 6px;
+    margin: 3px 0;
+    background: #2d5016;
+    border: 1px solid #4a7c23;
+    color: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.8rem;
+}
+.crafting-btn:hover { background: #4a7c23; }
+.crafting-btn:disabled { background: #4a3a2a; border-color: #666; color: #888; cursor: not-allowed; }
+.crafting-recipe { margin-bottom: 6px; padding: 5px; background: #0f0f0f; border-radius: 3px; }
+.crafting-recipe-name { font-weight: bold; color: #c9a96e; font-size: 0.85rem; }
+.crafting-recipe-cost { font-size: 0.7rem; color: #888; }
+.crafting-recipe-effect { font-size: 0.7rem; color: #27ae60; font-style: italic; }
+
+.threat-panel { border-color: #c0392b; background: #2a1a1a; }
+.threat-btn { width: 100%; padding: 8px; margin: 4px 0; background: #c0392b; border: 1px solid #e74c3c; color: #fff; cursor: pointer; font-family: inherit; font-size: 0.85rem; text-align: center; font-weight: bold; }
 .threat-btn:hover { background: #e74c3c; }
-.threat-hide { background: #4a3a2a; }
+.threat-hide { background: #4a3a2a; border-color: #c9a96e; color: #c9a96e; }
 
-.crafting-recipe { margin-bottom: 8px; padding: 6px; background: #0f0f0f; border-radius: 3px; }
-.crafting-recipe-name { font-weight: bold; color: #c9a96e; }
-.crafting-recipe-cost { font-size: 0.75rem; color: #888; }
-.crafting-recipe-effect { font-size: 0.75rem; color: #27ae60; font-style: italic; }
-
-.game-message { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2a2a2a; border: 2px solid #c9a96e; padding: 15px 30px; color: #c9a96e; font-size: 1rem; z-index: 1000; animation: fadeInOut 3s ease-in-out; }
+.game-message { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2a2a2a; border: 2px solid #c9a96e; padding: 12px 25px; color: #c9a96e; font-size: 1rem; z-index: 1000; animation: fadeInOut 3s ease-in-out; }
 @keyframes fadeInOut { 0% { opacity: 0; transform: translateX(-50%) translateY(20px); } 10%, 90% { opacity: 1; transform: translateX(-50%) translateY(0); } 100% { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
 
 /* MODAL LOGROS */
 .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; }
 .modal-box { background: #2a2a2a; border: 2px solid #c9a96e; max-width: 600px; width: 90%; max-height: 80vh; border-radius: 4px; display: flex; flex-direction: column; }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid #4a3a2a; background: #1a1a1a; }
-.modal-header h3 { color: #c9a96e; font-size: 1.2rem; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-bottom: 1px solid #4a3a2a; background: #1a1a1a; }
+.modal-header h3 { color: #c9a96e; font-size: 1.1rem; }
 .modal-close { background: none; border: none; color: #888; font-size: 1.3rem; cursor: pointer; }
 .modal-close:hover { color: #c0392b; }
-.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
-
-.logro-item { display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 8px; background: #1a1a1a; border: 1px solid #4a3a2a; border-radius: 3px; }
+.modal-body { padding: 15px; overflow-y: auto; flex: 1; }
+.logro-item { display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px; background: #1a1a1a; border: 1px solid #4a3a2a; border-radius: 3px; }
 .logro-item.desbloqueado { border-color: #ffd700; background: #2a2a1a; }
-.logro-icon { font-size: 1.5rem; width: 40px; text-align: center; }
+.logro-icon { font-size: 1.3rem; width: 35px; text-align: center; }
 .logro-info { flex: 1; }
-.logro-nombre { color: #c9a96e; font-weight: bold; font-size: 0.95rem; }
-.logro-descripcion { color: #888; font-size: 0.8rem; }
-.logro-fecha { color: #27ae60; font-size: 0.75rem; }
+.logro-nombre { color: #c9a96e; font-weight: bold; font-size: 0.9rem; }
+.logro-descripcion { color: #888; font-size: 0.75rem; }
+.logro-fecha { color: #27ae60; font-size: 0.7rem; }
 
-@media (max-width: 900px) {
-    .game-container { flex-direction: column; align-items: center; }
+@media (max-width: 950px) {
+    .game-layout { flex-direction: column; align-items: center; }
+    .side-panel { width: 100%; max-width: 600px; }
     #game-canvas { width: 100%; max-width: 600px; height: auto; }
-    .controls { width: 100%; max-width: 600px; }
 }

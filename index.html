@@ -31,14 +31,26 @@
                     <span class="hunger">🍖 <span id="stat-hunger">100</span></span>
                     <span class="energy">⚡ <span id="stat-energy">100</span></span>
                 </div>
-                <button class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
-                <button class="btn-logros" onclick="mostrarLogros()">🏆 Logros (<span id="logros-count">0</span>/25)</button>
+                <div class="header-buttons">
+                    <button class="btn-logros" onclick="mostrarLogros()">🏆 <span id="logros-count">0</span>/25</button>
+                    <button class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
+                </div>
             </header>
 
             <main>
-                <div class="game-container">
-                    <canvas id="game-canvas" width="600" height="600"></canvas>
-                    <div class="controls">
+                <div class="game-layout">
+                    <!-- CANVAS A LA IZQUIERDA -->
+                    <div class="canvas-container">
+                        <canvas id="game-canvas" width="600" height="600"></canvas>
+                        <div class="controls-hint">
+                            <span>⬆️⬇️⬅️➡️ / WASD: Mover</span>
+                            <span>E: Recolectar</span>
+                            <span>D: Dormir</span>
+                        </div>
+                    </div>
+
+                    <!-- PANEL DE ACCIONES A LA DERECHA -->
+                    <div class="side-panel">
                         <div class="resources-panel">
                             <h3>📦 Recursos</h3>
                             <div class="resource-item">🪵 Madera: <span id="res-wood">0</span></div>
@@ -49,24 +61,22 @@
 
                         <div class="tools-panel">
                             <h3>🔧 Herramientas</h3>
-                            <div id="tools-list">
-                                <div class="tool-item" id="tool-hacha">🪓 Hacha: <span class="tool-status">❌</span></div>
-                                <div class="tool-item" id="tool-pico">⛏️ Pico: <span class="tool-status">❌</span></div>
-                                <div class="tool-item" id="tool-martillo">🔨 Martillo: <span class="tool-status">❌</span></div>
-                                <div class="tool-item" id="tool-arco">🏹 Arco: <span class="tool-status">❌</span></div>
-                            </div>
+                            <div class="tool-item" id="tool-hacha">🪓 Hacha: <span class="tool-status">❌</span></div>
+                            <div class="tool-item" id="tool-pico">⛏️ Pico: <span class="tool-status">❌</span></div>
+                            <div class="tool-item" id="tool-martillo">🔨 Martillo: <span class="tool-status">❌</span></div>
+                            <div class="tool-item" id="tool-arco">🏹 Arco: <span class="tool-status">❌</span></div>
                         </div>
 
                         <div class="actions-panel">
-                            <h3>⚡ Acciones</h3>
-                            <button onclick="accionRecolectar()">🌲 Recolectar</button>
-                            <button onclick="accionConstruir('fogata')">🔥 Fogata (10 madera)</button>
-                            <button onclick="accionConstruir('hacha')">🪓 Hacha (5 madera, 3 piedra)</button>
-                            <button onclick="accionConstruir('pico')">⛏️ Pico (5 madera, 5 piedra)</button>
-                            <button onclick="accionConstruir('martillo')">🔨 Martillo (3 madera, 7 piedra)</button>
-                            <button onclick="accionConstruir('arco')">🏹 Arco (8 madera, 2 piedra)</button>
-                            <button onclick="accionConstruir('mesa')">🔧 Mesa de Trabajo (15 madera, 10 piedra)</button>
-                            <button onclick="accionDormir()">😴 Dormir (junto a refugio)</button>
+                            <h3>⚡ Acciones rápidas</h3>
+                            <button class="btn-action" onclick="accionRecolectar()">🌲 Recolectar (E)</button>
+                            <button class="btn-action" onclick="accionConstruir('fogata')">🔥 Fogata (10🪵)</button>
+                            <button class="btn-action" onclick="accionConstruir('hacha')">🪓 Hacha (5🪵 3🪨)</button>
+                            <button class="btn-action" onclick="accionConstruir('pico')">⛏️ Pico (5🪵 5🪨)</button>
+                            <button class="btn-action" onclick="accionConstruir('martillo')">🔨 Martillo (3🪵 7🪨)</button>
+                            <button class="btn-action" onclick="accionConstruir('arco')">🏹 Arco (8🪵 2🪨)</button>
+                            <button class="btn-action" onclick="accionConstruir('mesa')">🔧 Mesa (15🪵 10🪨)</button>
+                            <button class="btn-action btn-sleep" onclick="accionDormir()">😴 Dormir (D)</button>
                         </div>
 
                         <div id="crafting-panel" class="crafting-panel hidden">
@@ -78,7 +88,7 @@
                             <h3>⚠️ ¡Amenaza nocturna!</h3>
                             <p id="threat-text">Lobos merodean cerca...</p>
                             <button id="btn-defender" class="threat-btn" onclick="defenderAtaque()">🏹 Defenderse</button>
-                            <button class="threat-btn threat-hide" onclick="esconderseAtaque()">🏠 Esconderse en refugio</button>
+                            <button class="threat-btn threat-hide" onclick="esconderseAtaque()">🏠 Esconderse</button>
                         </div>
                     </div>
                 </div>
