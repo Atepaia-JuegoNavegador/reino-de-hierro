@@ -3,263 +3,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reino de Hierro</title>
+    <title>Supervivencia Post-Apocalíptica</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="app">
         <!-- LOGIN -->
         <div id="login-screen" class="screen">
-            <h1>Reino de Hierro</h1>
-            <p class="subtitle">Forjá tu leyenda, Recluta</p>
+            <h1>Supervivencia</h1>
+            <p class="subtitle">Sobrevive al mundo post-apocalíptico</p>
             <div class="login-box">
-                <input type="text" id="username" placeholder="Nombre de guerrero" maxlength="20">
-                <button onclick="entrarJuego()">Entrar al Reino</button>
+                <input type="text" id="username" placeholder="Nombre del superviviente" maxlength="20">
+                <button onclick="entrarJuego()">Comenzar</button>
                 <p id="login-msg" class="msg"></p>
             </div>
         </div>
 
-        <!-- PANTALLA PRINCIPAL -->
+        <!-- JUEGO -->
         <div id="game-screen" class="screen hidden">
             <header>
                 <div class="player-info">
-                    <span id="player-name">Recluta</span>
-                    <span class="level">Nv. <span id="player-level">1</span></span>
+                    <span id="player-name">Superviviente</span>
+                    <span class="day">Día <span id="game-day">1</span> - <span id="game-time">08:00</span></span>
                 </div>
-                <div class="resources">
-                    <span class="gold">🪙 <span id="player-gold">100</span></span>
-                    <span class="xp">⭐ <span id="player-xp">0</span>/<span id="player-xp-next">100</span> XP</span>
-                    <span id="travel-counter" class="travel-counter hidden">🚶 <span id="travel-counter-time">0s</span></span>
-                    <button class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
+                <div class="stats">
+                    <span class="health">❤️ <span id="stat-health">100</span></span>
+                    <span class="hunger">🍖 <span id="stat-hunger">100</span></span>
+                    <span class="energy">⚡ <span id="stat-energy">100</span></span>
                 </div>
+                <button class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
+                <button class="btn-logros" onclick="mostrarLogros()">🏆 Logros (<span id="logros-count">0</span>/25)</button>
             </header>
 
-            <nav class="main-menu">
-                <button class="menu-btn active" onclick="mostrarSeccion('principal')">⚔️ Principal</button>
-                <button class="menu-btn" onclick="mostrarSeccion('mapa')">🗺️ Mapa</button>
-                <button class="menu-btn" onclick="mostrarSeccion('combate')">⚔️ Combate</button>
-                <button class="menu-btn" onclick="mostrarSeccion('inventario')">🎒 Inventario</button>
-                <button class="menu-btn" onclick="mostrarSeccion('tienda')">🏪 Tienda</button>
-                <button class="menu-btn" onclick="mostrarSeccion('misiones')">📜 Misiones</button>
-                <button class="menu-btn" onclick="mostrarSeccion('mascotas')">🐾 Mascotas</button>
-                <button class="menu-btn" onclick="mostrarSeccion('clan')">🏰 Clan</button>
-                <button class="menu-btn" onclick="mostrarSeccion('perfil')">👤 Perfil</button>
-            </nav>
-
-            <!-- PRINCIPAL -->
-            <section id="seccion-principal" class="seccion">
-                <div class="gladiatus-layout">
-                    <div class="portrait-area">
-                        <div class="portrait" id="portrait">
-                            <div class="slot helmet-slot" id="slot-helmet"></div>
-                            <div class="slot weapon-slot" id="slot-weapon"></div>
-                            <div class="slot armor-slot" id="slot-armor"></div>
-                            <div class="slot boots-slot" id="slot-boots"></div>
+            <main>
+                <div class="game-container">
+                    <canvas id="game-canvas" width="600" height="600"></canvas>
+                    <div class="controls">
+                        <div class="resources-panel">
+                            <h3>📦 Recursos</h3>
+                            <div class="resource-item">🪵 Madera: <span id="res-wood">0</span></div>
+                            <div class="resource-item">🪨 Piedra: <span id="res-stone">0</span></div>
+                            <div class="resource-item">🍖 Comida: <span id="res-food">0</span></div>
+                            <div class="resource-item">📊 Total: <span id="res-total">0</span></div>
                         </div>
-                        <button class="btn-combat" onclick="mostrarSeccion('combate')">⚔️ Ir a Combate</button>
-                    </div>
-                    <div class="stats-area">
-                        <div class="stat-row"><span class="stat-label">Nivel</span><span class="stat-value" id="stat-level">1</span></div>
-                        <div class="stat-row"><span class="stat-label">Puntos de vida</span><div class="stat-bar-container"><div class="stat-bar hp-bar"><div class="stat-bar-fill" id="bar-hp"></div></div><span class="stat-value" id="stat-hp">100/100</span></div></div>
-                        <div class="stat-row"><span class="stat-label">Fuerza</span><div class="stat-bar-container"><div class="stat-bar str-bar"><div class="stat-bar-fill" id="bar-str"></div></div><span class="stat-value" id="stat-str">5</span></div></div>
-                        <div class="stat-row"><span class="stat-label">Habilidad</span><div class="stat-bar-container"><div class="stat-bar skill-bar"><div class="stat-bar-fill" id="bar-skill"></div></div><span class="stat-value" id="stat-skill">5</span></div></div>
-                        <div class="stat-row"><span class="stat-label">Agilidad</span><div class="stat-bar-container"><div class="stat-bar agi-bar"><div class="stat-bar-fill" id="bar-agi"></div></div><span class="stat-value" id="stat-agi">5</span></div></div>
-                        <div class="stat-row"><span class="stat-label">Constitución</span><div class="stat-bar-container"><div class="stat-bar con-bar"><div class="stat-bar-fill" id="bar-con"></div></div><span class="stat-value" id="stat-con">5</span></div></div>
-                        <div class="stat-row"><span class="stat-label">Carisma</span><div class="stat-bar-container"><div class="stat-bar cha-bar"><div class="stat-bar-fill" id="bar-cha"></div></div><span class="stat-value" id="stat-cha">5</span></div></div>
-                        <div class="stat-row"><span class="stat-label">Inteligencia</span><div class="stat-bar-container"><div class="stat-bar int-bar"><div class="stat-bar-fill" id="bar-int"></div></div><span class="stat-value" id="stat-int">5</span></div></div>
-                        <div class="stat-divider"></div>
-                        <div class="stat-row derived"><span class="stat-label">Armadura</span><span class="stat-value" id="stat-armor">5</span></div>
-                        <div class="stat-row derived"><span class="stat-label">Daño</span><span class="stat-value" id="stat-damage">11</span></div>
-                        <div class="stat-row derived"><span class="stat-label">Probabilidad de golpe</span><span class="stat-value" id="stat-hit">50%</span></div>
-                        <div class="stat-row derived"><span class="stat-label">Doble golpe</span><span class="stat-value" id="stat-double">2%</span></div>
-                        <div class="stat-row derived"><span class="stat-label">Daño crítico</span><span class="stat-value" id="stat-crit">1%</span></div>
-                        <div class="stat-row derived"><span class="stat-label">Bloqueo</span><span class="stat-value" id="stat-block">2%</span></div>
-                        <div class="stat-row derived"><span class="stat-label">Esquivar críticos</span><span class="stat-value" id="stat-dodge">2%</span></div>
-                    </div>
-                </div>
-            </section>
 
-            <!-- MAPA -->
-            <section id="seccion-mapa" class="seccion hidden">
-                <h2>Mapa del Reino <button class="btn-refresh" onclick="refrescarMapa()">🔄 Actualizar (F15)</button></h2>
-                <div class="map-controls">
-                    <button class="map-nav-btn" onclick="moverCamara('arriba')">▲</button>
-                    <div class="map-wrapper">
-                        <button class="map-nav-btn" onclick="moverCamara('izquierda')">◀</button>
-                        <div class="map-container">
-                            <div class="map-grid" id="map-grid"></div>
+                        <div class="tools-panel">
+                            <h3>🔧 Herramientas</h3>
+                            <div id="tools-list">
+                                <div class="tool-item" id="tool-hacha">🪓 Hacha: <span class="tool-status">❌</span></div>
+                                <div class="tool-item" id="tool-pico">⛏️ Pico: <span class="tool-status">❌</span></div>
+                                <div class="tool-item" id="tool-martillo">🔨 Martillo: <span class="tool-status">❌</span></div>
+                                <div class="tool-item" id="tool-arco">🏹 Arco: <span class="tool-status">❌</span></div>
+                            </div>
                         </div>
-                        <button class="map-nav-btn" onclick="moverCamara('derecha')">▶</button>
-                    </div>
-                    <button class="map-nav-btn" onclick="moverCamara('abajo')">▼</button>
-                </div>
-                <div class="map-info">
-                    <p>Centro del mapa: (<span id="map-center-x">0</span>, <span id="map-center-y">0</span>)</p>
-                    <p>Tu posición: (<span id="player-x">0</span>, <span id="player-y">0</span>)</p>
-                    <div class="coord-input">
-                        <input type="number" id="coord-x" placeholder="X" min="-50" max="50">
-                        <input type="number" id="coord-y" placeholder="Y" min="-50" max="50">
-                        <button onclick="centrarEnCoordenadas()">Centrar cámara</button>
-                        <button onclick="centrarEnMiPosicion()">🎯 Mi posición</button>
-                    </div>
-                </div>
-            </section>
 
-            <!-- COMBATE -->
-            <section id="seccion-combate" class="seccion hidden">
-                <div id="enemy-selection">
-                    <h3>Elegí tu enemigo</h3>
-                    <div id="enemy-list"></div>
-                </div>
-                <div id="combat-result" class="hidden">
-                    <div class="result-header">
-                        <h3 id="result-title">Resultado</h3>
-                        <p id="result-subtitle"></p>
-                    </div>
-                    <div class="result-summary">
-                        <div class="result-side player-result">
-                            <h4 id="result-player-name">Tú</h4>
-                            <p>Vida final: <span id="result-player-hp"></span></p>
-                            <p>Daño total hecho: <span id="result-player-dmg"></span></p>
+                        <div class="actions-panel">
+                            <h3>⚡ Acciones</h3>
+                            <button onclick="accionRecolectar()">🌲 Recolectar</button>
+                            <button onclick="accionConstruir('fogata')">🔥 Fogata (10 madera)</button>
+                            <button onclick="accionConstruir('hacha')">🪓 Hacha (5 madera, 3 piedra)</button>
+                            <button onclick="accionConstruir('pico')">⛏️ Pico (5 madera, 5 piedra)</button>
+                            <button onclick="accionConstruir('martillo')">🔨 Martillo (3 madera, 7 piedra)</button>
+                            <button onclick="accionConstruir('arco')">🏹 Arco (8 madera, 2 piedra)</button>
+                            <button onclick="accionConstruir('mesa')">🔧 Mesa de Trabajo (15 madera, 10 piedra)</button>
+                            <button onclick="accionDormir()">😴 Dormir (junto a refugio)</button>
                         </div>
-                        <div class="result-vs">VS</div>
-                        <div class="result-side enemy-result">
-                            <h4 id="result-enemy-name">Enemigo</h4>
-                            <p>Vida final: <span id="result-enemy-hp"></span></p>
-                            <p>Daño total hecho: <span id="result-enemy-dmg"></span></p>
-                        </div>
-                    </div>
-                    <button class="btn-toggle-log" onclick="toggleLog()">📜 Ver log de combate</button>
-                    <div id="combat-log" class="combat-log hidden"></div>
-                    <div class="combat-buttons">
-                        <button class="btn-action" onclick="continuarPostCombate()">Continuar</button>
-                        <button class="btn-action btn-secondary" onclick="volverAEnemigos()">Combate</button>
-                    </div>
-                </div>
-            </section>
 
-            <!-- INVENTARIO -->
-            <section id="seccion-inventario" class="seccion hidden">
-                <h2>Tu Inventario</h2>
-                <div class="inventario-layout">
-                    <div class="inventario-equipamiento">
-                        <h3>Equipamiento</h3>
-                        <div id="inventory-list" class="item-list"></div>
-                    </div>
-                    <div class="inventario-recursos">
-                        <h3>Depósito de Recursos</h3>
-                        <div class="recursos-grid">
-                            <div class="recurso-item"><span class="recurso-icon">🪵</span><span class="recurso-nombre">Madera</span><span class="recurso-cantidad" id="rec-wood">0</span></div>
-                            <div class="recurso-item"><span class="recurso-icon">⛏️</span><span class="recurso-nombre">Hierro</span><span class="recurso-cantidad" id="rec-iron">0</span></div>
-                            <div class="recurso-item"><span class="recurso-icon">🧱</span><span class="recurso-nombre">Barro</span><span class="recurso-cantidad" id="rec-clay">0</span></div>
-                            <div class="recurso-item"><span class="recurso-icon">🪙</span><span class="recurso-nombre">Oro</span><span class="recurso-cantidad" id="rec-gold">0</span></div>
+                        <div id="crafting-panel" class="crafting-panel hidden">
+                            <h3>🔧 Mesa de Trabajo <span class="crafting-hint">(cerca)</span></h3>
+                            <div id="crafting-list"></div>
+                        </div>
+
+                        <div id="threat-panel" class="threat-panel hidden">
+                            <h3>⚠️ ¡Amenaza nocturna!</h3>
+                            <p id="threat-text">Lobos merodean cerca...</p>
+                            <button id="btn-defender" class="threat-btn" onclick="defenderAtaque()">🏹 Defenderse</button>
+                            <button class="threat-btn threat-hide" onclick="esconderseAtaque()">🏠 Esconderse en refugio</button>
                         </div>
                     </div>
                 </div>
-            </section>
+            </main>
 
-            <!-- TIENDA -->
-            <section id="seccion-tienda" class="seccion hidden">
-                <h2>Forja del Herrero</h2>
-                <div id="shop-list" class="item-list"></div>
-            </section>
-
-            <!-- MISIONES -->
-            <section id="seccion-misiones" class="seccion hidden">
-                <h2>Misiones del Capítulo 1: El Bosque de las Sombras</h2>
-                <div id="mision-activa" class="mision-activa">
-                    <h3 id="mision-titulo">Cargando...</h3>
-                    <p id="mision-descripcion"></p>
-                    <div class="mision-progreso">
-                        <span>Progreso: <span id="mision-progreso-texto">0/0</span></span>
-                        <div class="barra-progreso"><div class="barra-progreso-fill" id="barra-progreso-fill"></div></div>
-                    </div>
-                    <div class="mision-recompensas"><span>Recompensas: </span><span id="mision-recompensas-texto"></span></div>
-                    <button id="btn-accion-mision" class="btn-accion-mision" onclick="accionMision()">Completar misión</button>
-                    <p id="mision-msg" class="msg"></p>
-                </div>
-                <div id="lista-misiones" class="lista-misiones"></div>
-            </section>
-
-            <section id="seccion-mascotas" class="seccion hidden"><h2>Tus Mascotas</h2><p style="color:#888; text-align:center; padding:40px;">Próximamente: sistema de mascotas y colección.</p></section>
-            <section id="seccion-clan" class="seccion hidden"><h2>Tu Clan</h2><p style="color:#888; text-align:center; padding:40px;">Próximamente: sistema de clanes.</p></section>
-            <section id="seccion-perfil" class="seccion hidden"><h2>Tu Perfil</h2><p style="color:#888; text-align:center; padding:40px;">Próximamente: logros, medallas y estadísticas.</p></section>
+            <div id="game-message" class="game-message hidden"></div>
         </div>
 
-        <!-- VICTORIA -->
-        <div id="victory-screen" class="screen hidden">
-            <div class="victory-box">
-                <h1>🏆 ¡VICTORIA! 🏆</h1>
-                <p>Has derrotado al Golem de Piedra.</p>
-                <p class="victory-sub">Fin del Capítulo 1.</p>
-                <button class="btn-action" onclick="volverAlJuego()">Volver al Reino</button>
-            </div>
-        </div>
-
-        <!-- MODAL EXPLORAR -->
-        <div id="modal-explorar" class="modal-overlay hidden">
+        <!-- MODAL LOGROS -->
+        <div id="modal-logros" class="modal-overlay hidden">
             <div class="modal-box">
-                <div class="modal-header"><h3 id="modal-titulo">Recurso</h3><button class="modal-close" onclick="cerrarExplorar()">✕</button></div>
-                <div class="modal-body">
-                    <p id="modal-descripcion" class="modal-desc"></p>
-                    <div class="modal-stats">
-                        <div><span>🪵 Recurso:</span> <span id="modal-cantidad">0</span></div>
-                        <div><span>📍 Coordenadas:</span> <span id="modal-coords"></span></div>
-                        <div><span>👥 Guardianes:</span> <span id="modal-guardianes"></span></div>
-                        <div><span>⏱️ Tiempo de viaje:</span> <span id="modal-tiempo"></span></div>
-                    </div>
-                    <div id="modal-info-mision" class="modal-info-mision hidden"><p>📜 Esta misión requiere viajar aquí. El viaje será rápido (60 segundos).</p></div>
+                <div class="modal-header">
+                    <h3>🏆 Logros (<span id="modal-logros-count">0</span>/25)</h3>
+                    <button class="modal-close" onclick="cerrarLogros()">✕</button>
                 </div>
-                <div class="modal-footer">
-                    <button id="modal-btn-viajar" class="btn-action" onclick="viajarDesdeModal()">🚶 Viajar aquí</button>
-                    <button class="btn-secondary" onclick="cerrarExplorar()">Cerrar</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- MODAL LLEGADA -->
-        <div id="modal-llegada" class="modal-overlay hidden">
-            <div class="modal-box">
-                <div class="modal-header"><h3 id="llegada-titulo">🏁 Llegaste</h3><button class="modal-close" onclick="cerrarLlegada()">✕</button></div>
-                <div class="modal-body">
-                    <p id="llegada-destino" class="modal-desc"></p>
-                    <div class="modal-stats">
-                        <div><span>👥 Guardianes restantes:</span> <span id="llegada-guardianes">0</span></div>
-                        <div><span>🪵 Recurso disponible:</span> <span id="llegada-recurso">0</span></div>
-                        <div><span>📍 Coordenadas:</span> <span id="llegada-coords"></span></div>
-                    </div>
-                    <div id="llegada-combate-result" class="hidden"><h4 id="llegada-combate-titulo"></h4><p id="llegada-combate-texto"></p></div>
-                </div>
-                <div class="modal-footer" id="llegada-botones">
-                    <button id="btn-pelear" class="btn-danger" onclick="pelearGuardian()">⚔️ Atacar guardianes</button>
-                    <button id="btn-farmear" class="btn-action" onclick="farmearRecurso()">🌾 Iniciar farmeo (5 min)</button>
-                    <button class="btn-secondary" onclick="cerrarLlegada()">Volver</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- MODAL JUGADOR -->
-        <div id="modal-jugador" class="modal-overlay hidden">
-            <div class="modal-box">
-                <div class="modal-header"><h3 id="jugador-titulo">Jugador</h3><button class="modal-close" onclick="cerrarJugador()">✕</button></div>
-                <div class="modal-body">
-                    <div class="jugador-info">
-                        <div class="jugador-avatar">⚔️</div>
-                        <div class="jugador-datos">
-                            <h4 id="jugador-nombre">Nombre</h4>
-                            <p>Nivel: <strong id="jugador-nivel">1</strong></p>
-                            <p>Clan: <strong id="jugador-clan">Sin clan</strong></p>
-                            <p>Posición: <strong id="jugador-posicion">(0, 0)</strong></p>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer modal-footer-vertical">
-                    <button class="btn-action btn-ataque" onclick="accionJugador('atacar')">⚔️ Enviar Ataque</button>
-                    <button id="btn-refuerzo" class="btn-action btn-refuerzo" onclick="accionJugador('refuerzo')">🛡️ Enviar Refuerzo</button>
-                    <button class="btn-action btn-mensaje" onclick="accionJugador('mensaje')">✉️ Enviar Mensaje</button>
-                    <button class="btn-action btn-invitar" onclick="accionJugador('invitar')">🏰 Invitar a Clan</button>
-                    <button class="btn-secondary" onclick="cerrarJugador()">Cerrar</button>
-                </div>
+                <div class="modal-body" id="logros-list"></div>
             </div>
         </div>
     </div>
