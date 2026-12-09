@@ -6,15 +6,6 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const sprites = {};
 const SPRITE_SIZE = 16;
 
-function cargarSpritesTinyTown() {
-    for (let i = 0; i <= 131; i++) {
-        const num = String(i).padStart(4, '0');
-        const img = new Image();
-        img.src = `sprites/tiny-town/Tiles/tile_${num}.png`;
-        sprites[`tile_${num}`] = img;
-    }
-    console.log('✅ Sprites Tiny Town cargados');
-}
 
 function dibujarTile(num, x, y, size = TILE) {
     const nombre = `tile_${String(num).padStart(4, '0')}`;
@@ -554,33 +545,27 @@ function renderizarMapa() {
             const terrain = gameState.map[mapY][mapX];
             
             // TERRENO CON SPRITES
-            if (terrain === TERRAIN.GRASS) {
-                if (!dibujarTile(0, screenX, screenY, TILE)) {
-                    ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
-                    ctx.fillRect(screenX, screenY, TILE, TILE);
-                }
-            } else if (terrain === TERRAIN.TREE) {
-                if (!dibujarTile(4, screenX, screenY, TILE)) {
-                    ctx.fillStyle = '#1a4a0a';
-                    ctx.beginPath();
-                    ctx.arc(screenX + TILE/2, screenY + TILE*0.4, TILE*0.32, 0, Math.PI*2);
-                    ctx.fill();
-                }
-            } else if (terrain === TERRAIN.ROCK) {
-                if (!dibujarTile(10, screenX, screenY, TILE)) {
-                    ctx.fillStyle = '#888';
-                    ctx.beginPath();
-                    ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.3, 0, Math.PI*2);
-                    ctx.fill();
-                }
-            } else if (terrain === TERRAIN.BUSH) {
-                if (!dibujarTile(6, screenX, screenY, TILE)) {
-                    ctx.fillStyle = '#4a7c23';
-                    ctx.beginPath();
-                    ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.25, 0, Math.PI*2);
-                    ctx.fill();
-                }
-            }
+if (terrain === TERRAIN.GRASS) {
+    if (!dibujarTilePorPos(0, 0, screenX, screenY, TILE)) {
+        ctx.fillStyle = '#2d5016';
+        ctx.fillRect(screenX, screenY, TILE, TILE);
+    }
+} else if (terrain === TERRAIN.TREE) {
+    if (!dibujarTilePorPos(4, 0, screenX, screenY, TILE)) {
+        ctx.fillStyle = '#1a4a0a';
+        ctx.beginPath(); ctx.arc(screenX+TILE/2, screenY+TILE*0.4, TILE*0.32, 0, Math.PI*2); ctx.fill();
+    }
+} else if (terrain === TERRAIN.ROCK) {
+    if (!dibujarTilePorPos(4, 8, screenX, screenY, TILE)) {
+        ctx.fillStyle = '#888';
+        ctx.beginPath(); ctx.arc(screenX+TILE/2, screenY+TILE/2, TILE*0.3, 0, Math.PI*2); ctx.fill();
+    }
+} else if (terrain === TERRAIN.BUSH) {
+    if (!dibujarTilePorPos(4, 4, screenX, screenY, TILE)) {
+        ctx.fillStyle = '#4a7c23';
+        ctx.beginPath(); ctx.arc(screenX+TILE/2, screenY+TILE/2, TILE*0.25, 0, Math.PI*2); ctx.fill();
+    }
+}
 
             // Edificios (mantener dibujos básicos por ahora)
             const building = gameState.buildings.find(b => b.x === mapX && b.y === mapY);
