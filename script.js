@@ -544,11 +544,11 @@ function renderizarMapa() {
             } else if (terrain === TERRAIN.TREE) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(1, 4, screenX, screenY, TILE); // árbol
+                dibujarTilePorPos(0, 5, screenX, screenY, TILE); // árbol (pino pequeño)
             } else if (terrain === TERRAIN.ROCK) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(0, 11, screenX, screenY, TILE); // roca
+                dibujarTilePorPos(0, 10, screenX, screenY, TILE); // roca pequeña
             } else if (terrain === TERRAIN.BUSH) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
