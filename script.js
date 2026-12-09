@@ -8,7 +8,8 @@ let ctx = null;
 let gameLoop = null;
 let timeLoop = null;
 let ataquePendiente = null;
-let lastDirection = { x: 0, y: 1 }; // Dirección del último movimiento (default: abajo)
+let lastDirection = { x: 0, y: 1 };
+let tickCount = 0;
 
 const gameState = {
     player: { x: 20, y: 20, health: 100, hunger: 100, energy: 100 },
@@ -20,7 +21,7 @@ const gameState = {
         arco: { nivel: 1, xp: 0, xpNext: 10, daño: 8, critChance: 0.10, failChance: 0.20, rango: 5 }
     },
     buildings: [],
-    enemies: [], // Lobos y otros enemigos
+    enemies: [],
     map: [],
     time: { day: 1, hour: 8, minute: 0 },
     logros: []
@@ -30,24 +31,26 @@ const MAP_SIZE = 40;
 const TILE_SIZE = 20;
 const TICK_RATE = 1000;
 const DAY_LENGTH = 24;
+const MINUTES_PER_TICK = 12; // 12 min por tick → 1 hora = 5 seg → 1 día = 2 min
 
 const TERRAIN = { GRASS: 0, TREE: 1, ROCK: 2, BUSH: 3 };
 
 const RECETAS_BASICAS = {
     fogata: { nombre: 'Fogata', costo: { wood: 10, stone: 0 }, energia: 5, efecto: 'Calor y cocina' },
-    hacha: { nombre: 'Hacha', costo: { wood: 5, stone: 3 }, energia: 10, efecto: 'Madera x2 al talar', esHerramienta: true },
-    pico: { nombre: 'Pico', costo: { wood: 5, stone: 5 }, energia: 10, efecto: 'Piedra x2 al minar', esHerramienta: true },
-    martillo: { nombre: 'Martillo', costo: { wood: 3, stone: 7 }, energia: 10, efecto: 'Construcción -30% costo', esHerramienta: true },
-    arco: { nombre: 'Arco', costo: { wood: 8, stone: 2 }, energia: 15, efecto: 'Ataque a distancia (5 celdas)', esHerramienta: true },
-    mesa: { nombre: 'Mesa de Trabajo', costo: { wood: 15, stone: 10 }, energia: 15, efecto: 'Desbloquea crafting avanzado', esEdificio: true }
+    hacha: { nombre: 'Hacha', costo: { wood: 5, stone: 3 }, energia: 10, efecto: 'Madera x2', esHerramienta: true },
+    pico: { nombre: 'Pico', costo: { wood: 5, stone: 5 }, energia: 10, efecto: 'Piedra x2', esHerramienta: true },
+    martillo: { nombre: 'Martillo', costo: { wood: 3, stone: 7 }, energia: 10, efecto: 'Construcción -30%', esHerramienta: true },
+    arco: { nombre: 'Arco', costo: { wood: 8, stone: 2 }, energia: 15, efecto: 'Ataque a 5 celdas', esHerramienta: true },
+    mesa: { nombre: 'Mesa de Trabajo', costo: { wood: 15, stone: 10 }, energia: 15, efecto: 'Crafting avanzado', esEdificio: true },
+    antorcha: { nombre: 'Antorcha', costo: { wood: 5, stone: 0 }, energia: 3, efecto: 'Ilumina 4 celdas de noche', esEdificio: true },
+    muro: { nombre: 'Muro', costo: { wood: 3, stone: 5 }, energia: 5, efecto: 'Bloquea enemigos', esEdificio: true }
 };
 
 const RECETAS_MESA = {
     refugio: { nombre: 'Refugio', costo: { wood: 20, stone: 10 }, energia: 20, efecto: 'Dormir y protegerse' },
-    almacen: { nombre: 'Almacén', costo: { wood: 15, stone: 15 }, energia: 20, efecto: '+50 capacidad de recursos' },
-    cama: { nombre: 'Cama', costo: { wood: 10, stone: 5 }, energia: 15, efecto: '+30 energía extra al dormir' },
-    muro: { nombre: 'Muro', costo: { wood: 5, stone: 10 }, energia: 10, efecto: 'Bloquea movimiento' },
-    trampa: { nombre: 'Trampa', costo: { wood: 8, stone: 3 }, energia: 10, efecto: 'Atrapa comida automáticamente' }
+    almacen: { nombre: 'Almacén', costo: { wood: 15, stone: 15 }, energia: 20, efecto: '+50 capacidad' },
+    cama: { nombre: 'Cama', costo: { wood: 10, stone: 5 }, energia: 15, efecto: '+30 energía al dormir' },
+    trampa: { nombre: 'Trampa', costo: { wood: 8, stone: 3 }, energia: 10, efecto: 'Atrapa comida auto' }
 };
 
 const LOGROS_DEF = [
@@ -56,7 +59,7 @@ const LOGROS_DEF = [
     { id: 'minero', nombre: 'Minero novato', descripcion: 'Minar la primera piedra', icono: '⛏️' },
     { id: 'recolector', nombre: 'Recolector', descripcion: 'Recolectar la primera comida', icono: '🌿' },
     { id: 'prometeo', nombre: 'Prometeo', descripcion: 'Construir la primera fogata', icono: '🔥' },
-    { id: 'carpintero', nombre: 'Carpintero', descripcion: 'Construir la primera mesa de trabajo', icono: '🔧' },
+    { id: 'carpintero', nombre: 'Carpintero', descripcion: 'Construir la primera mesa', icono: '🔧' },
     { id: 'arquitecto', nombre: 'Arquitecto', descripcion: 'Construir el primer refugio', icono: '🏠' },
     { id: 'almacenista', nombre: 'Almacenista', descripcion: 'Construir el primer almacén', icono: '📦' },
     { id: 'descanso', nombre: 'Descanso merecido', descripcion: 'Construir la primera cama', icono: '🛏️' },
@@ -66,6 +69,8 @@ const LOGROS_DEF = [
     { id: 'pico_pala', nombre: 'Pico y pala', descripcion: 'Fabricar el primer pico', icono: '⛏️' },
     { id: 'manos_obra', nombre: 'Manos a la obra', descripcion: 'Fabricar el primer martillo', icono: '🔨' },
     { id: 'arquero', nombre: 'Arquero', descripcion: 'Fabricar el primer arco', icono: '🏹' },
+    { id: 'iluminador', nombre: 'Iluminador', descripcion: 'Construir la primera antorcha', icono: '🔦' },
+    { id: 'amurallado', nombre: 'Amurallado', descripcion: 'Construir 4 muros en perímetro', icono: '🏰' },
     { id: 'acumulador', nombre: 'Acumulador', descripcion: 'Juntar 100 madera', icono: '🪵' },
     { id: 'cantero', nombre: 'Cantero', descripcion: 'Juntar 100 piedra', icono: '🪨' },
     { id: 'cocinero', nombre: 'Cocinero', descripcion: 'Juntar 50 comida', icono: '🍖' },
@@ -75,7 +80,7 @@ const LOGROS_DEF = [
     { id: 'urbanista', nombre: 'Urbanista', descripcion: 'Construir 5 edificios', icono: '🏘️' },
     { id: 'metropoli', nombre: 'Metrópoli', descripcion: 'Construir 10 edificios', icono: '🌆' },
     { id: 'dormilon', nombre: 'Dormilón', descripcion: 'Dormir 10 veces', icono: '😴' },
-    { id: 'coleccionista', nombre: 'Coleccionista', descripcion: 'Recolectar 1000 recursos en total', icono: '📊' },
+    { id: 'coleccionista', nombre: 'Coleccionista', descripcion: 'Recolectar 1000 recursos', icono: '📊' },
     { id: 'cazador', nombre: 'Cazador', descripcion: 'Matar el primer lobo', icono: '🐺' },
     { id: 'arquero_experto', nombre: 'Arquero experto', descripcion: 'Nivel 5 con arco', icono: '🎯' },
     { id: 'luchador', nombre: 'Luchador', descripcion: 'Nivel 5 con puños', icono: '👊' }
@@ -94,7 +99,7 @@ window.addEventListener('DOMContentLoaded', () => {
 async function entrarJuego() {
     const username = document.getElementById('username').value.trim();
     const msgEl = document.getElementById('login-msg');
-    if (username.length < 3) { msgEl.textContent = 'El nombre debe tener al menos 3 caracteres.'; msgEl.className = 'msg error'; return; }
+    if (username.length < 3) { msgEl.textContent = 'Mínimo 3 caracteres.'; msgEl.className = 'msg error'; return; }
     msgEl.textContent = 'Entrando...'; msgEl.className = 'msg';
 
     const { data: existing, error: searchError } = await db.from('players').select('*').eq('username', username).single();
@@ -142,7 +147,6 @@ function inicializarJuego() {
             else gameState.map[y][x] = TERRAIN.BUSH;
         }
     }
-    
     gameState.player.x = Math.floor(MAP_SIZE / 2);
     gameState.player.y = Math.floor(MAP_SIZE / 2);
     gameState.map[gameState.player.y][gameState.player.x] = TERRAIN.GRASS;
@@ -161,7 +165,6 @@ function inicializarJuego() {
             }
         }
     }
-    
     gameState.enemies = [];
     gameState.logros = [];
 }
@@ -173,9 +176,17 @@ function iniciarLoops() {
     timeLoop = setInterval(() => tickJuego(), TICK_RATE);
 }
 
+function esNoche() {
+    return gameState.time.hour >= 20 || gameState.time.hour < 6;
+}
+
 function tickJuego() {
-    gameState.time.minute += 10;
-    if (gameState.time.minute >= 60) { gameState.time.minute = 0; gameState.time.hour += 1; }
+    tickCount++;
+    gameState.time.minute += MINUTES_PER_TICK;
+    if (gameState.time.minute >= 60) { 
+        gameState.time.minute = 0; 
+        gameState.time.hour += 1; 
+    }
     if (gameState.time.hour >= DAY_LENGTH) {
         gameState.time.hour = 0;
         gameState.time.day += 1;
@@ -188,9 +199,8 @@ function tickJuego() {
 
     if (gameState.time.minute === 0) {
         gameState.player.hunger = Math.max(0, gameState.player.hunger - 1);
-        const esNoche = gameState.time.hour >= 20 || gameState.time.hour < 6;
-        gameState.player.energy = Math.max(0, gameState.player.energy - (esNoche ? 2 : 1));
-        if (!esNoche && gameState.time.hour % 2 === 0) {
+        gameState.player.energy = Math.max(0, gameState.player.energy - (esNoche() ? 2 : 1));
+        if (!esNoche() && gameState.time.hour % 2 === 0) {
             gameState.player.energy = Math.min(100, gameState.player.energy + 1);
         }
     }
@@ -201,13 +211,27 @@ function tickJuego() {
 
     if (gameState.time.hour === 0 && gameState.time.minute === 0) regenerarRecursos();
     if (gameState.time.minute === 0 && gameState.time.hour % 5 === 0) guardarEstado();
-    if (gameState.time.hour === 2 && gameState.time.minute === 0) verificarAtaqueNocturno();
     
-    // Mover enemigos cada 3 segundos
-    if (gameState.time.minute % 30 === 0) moverEnemigos();
+    // Lobos cada 15 segundos (15 ticks)
+    if (tickCount % 15 === 0) {
+        moverEnemigos();
+        // Ataques de lobos adyacentes cada 15 seg también
+        atacarJugadorDesdeLobos();
+    }
 
     actualizarUI();
     verificarCercaniaMesa();
+}
+
+function atacarJugadorDesdeLobos() {
+    if (!esNoche()) return;
+    gameState.enemies.forEach(lobo => {
+        const dist = Math.abs(lobo.x - gameState.player.x) + Math.abs(lobo.y - gameState.player.y);
+        if (dist <= 1) {
+            gameState.player.health = Math.max(0, gameState.player.health - lobo.daño);
+            mostrarMensaje(`🐺 ¡Un lobo te mordió! -${lobo.daño} HP`);
+        }
+    });
 }
 
 function regenerarRecursos() {
@@ -223,146 +247,126 @@ function regenerarRecursos() {
     }
 }
 
-// ===== SISTEMA DE ENEMIGOS =====
+// ===== ENEMIGOS =====
 function spawnLobo() {
-    // Aparece en el borde del mapa, lejos del jugador
-    let x, y;
+    let x, y, intentos = 0;
     do {
         x = Math.floor(Math.random() * MAP_SIZE);
         y = Math.floor(Math.random() * MAP_SIZE);
-    } while (Math.abs(x - gameState.player.x) < 10 || Math.abs(y - gameState.player.y) < 10);
+        intentos++;
+    } while ((Math.abs(x - gameState.player.x) < 8 || Math.abs(y - gameState.player.y) < 8) && intentos < 50);
+    
+    if (intentos >= 50) return;
     
     gameState.enemies.push({
-        x: x,
-        y: y,
-        tipo: 'lobo',
-        health: 20,
-        maxHealth: 20,
-        daño: 10
+        x: x, y: y, tipo: 'lobo', health: 20, maxHealth: 20, daño: 10
     });
 }
 
+function hayMuroEn(x, y) {
+    return gameState.buildings.some(b => b.x === x && b.y === y && b.tipo === 'muro');
+}
+
 function moverEnemigos() {
-    const esNoche = gameState.time.hour >= 20 || gameState.time.hour < 6;
-    if (!esNoche) {
-        // De día los lobos desaparecen
+    if (!esNoche()) {
         gameState.enemies = [];
         return;
     }
     
-    // Spawn de lobos (máximo 5)
-    if (gameState.enemies.length < 5 && Math.random() < 0.3) {
+    if (gameState.enemies.length < 5 && Math.random() < 0.4) {
         spawnLobo();
     }
     
-    // Mover cada lobo hacia el jugador
     gameState.enemies.forEach(lobo => {
         const dx = gameState.player.x - lobo.x;
         const dy = gameState.player.y - lobo.y;
         const dist = Math.abs(dx) + Math.abs(dy);
         
-        if (dist <= 1) {
-            // El lobo ataca al jugador
-            gameState.player.health = Math.max(0, gameState.player.health - lobo.daño);
-            mostrarMensaje(`🐺 ¡Un lobo te atacó! -${lobo.daño} salud`);
-        } else {
-            // Mover hacia el jugador
-            const moveX = dx !== 0 ? Math.sign(dx) : 0;
-            const moveY = dy !== 0 ? Math.sign(dy) : 0;
-            
-            const newX = lobo.x + moveX;
-            const newY = lobo.y + moveY;
-            
-            if (newX >= 0 && newX < MAP_SIZE && newY >= 0 && newY < MAP_SIZE) {
-                // No mover si hay un edificio
-                const building = gameState.buildings.find(b => b.x === newX && b.y === newY);
-                if (!building || building.tipo === 'fogata') {
-                    lobo.x = newX;
-                    lobo.y = newY;
-                }
-            }
+        if (dist <= 1) return; // Ya está al lado, ataca en el próximo tick
+        
+        const moveX = dx !== 0 ? Math.sign(dx) : 0;
+        const moveY = dy !== 0 ? Math.sign(dy) : 0;
+        
+        // Intentar mover en X primero
+        let newX = lobo.x + moveX;
+        let newY = lobo.y;
+        
+        if (newX < 0 || newX >= MAP_SIZE || hayMuroEn(newX, newY)) {
+            newX = lobo.x;
+            newY = lobo.y + moveY;
+        }
+        
+        if (newY < 0 || newY >= MAP_SIZE || hayMuroEn(newX, newY)) {
+            newX = lobo.x;
+            newY = lobo.y;
+        }
+        
+        if (newX !== lobo.x || newY !== lobo.y) {
+            lobo.x = newX;
+            lobo.y = newY;
         }
     });
 }
 
-// ===== SISTEMA DE COMBATE =====
+// ===== COMBATE =====
 function atacarEnemigo(targetX, targetY) {
-    const esNoche = gameState.time.hour >= 20 || gameState.time.hour < 6;
-    if (!esNoche && gameState.enemies.length === 0) {
-        mostrarMensaje('No hay enemigos cerca.');
-        return;
-    }
-    
     if (gameState.player.energy < 5) {
-        mostrarMensaje('⚡ No tienes suficiente energía para atacar.');
+        mostrarMensaje('⚡ Sin energía para atacar.');
         return;
     }
     
-    // Determinar qué arma usar
     const arma = gameState.tools.arco ? gameState.weapons.arco : gameState.weapons.punos;
     const esArco = gameState.tools.arco;
     const rango = esArco ? arma.rango : 1;
     
-    // Calcular distancia al objetivo
     const dist = Math.abs(targetX - gameState.player.x) + Math.abs(targetY - gameState.player.y);
     
     if (dist > rango) {
-        mostrarMensaje(`❌ Fuera de rango. ${esArco ? 'Arco: 5 celdas' : 'Puños: 1 celda'}`);
+        mostrarMensaje(`❌ Fuera de rango. ${esArco ? 'Arco: 5' : 'Puños: 1'} celda`);
         return;
     }
     
-    // Buscar enemigo en esa celda
     const enemigoIdx = gameState.enemies.findIndex(e => e.x === targetX && e.y === targetY);
     if (enemigoIdx === -1) {
-        mostrarMensaje('❌ No hay enemigo en esa celda.');
+        mostrarMensaje('❌ No hay enemigo ahí.');
         return;
     }
     
     const enemigo = gameState.enemies[enemigoIdx];
-    
-    // Calcular resultado del ataque
     const roll = Math.random();
     let resultado = '';
     let daño = 0;
     
     if (roll < arma.failChance) {
-        // Falló
-        resultado = '❌ Fallaste el ataque';
-        daño = 0;
+        resultado = '❌ Fallaste';
     } else if (roll < arma.failChance + arma.critChance) {
-        // Crítico
         daño = Math.floor(arma.daño * 2);
-        resultado = `💥 ¡GOLPE CRÍTICO! -${daño} HP`;
+        resultado = `💥 ¡CRÍTICO! -${daño} HP`;
     } else {
-        // Normal
         daño = arma.daño;
-        resultado = `⚔️ Golpe exitoso -${daño} HP`;
+        resultado = `⚔️ Golpe -${daño} HP`;
     }
     
-    // Aplicar daño
     enemigo.health -= daño;
     gameState.player.energy -= 5;
     
-    // Ganar XP del arma
     arma.xp += 1;
     if (arma.xp >= arma.xpNext) {
         arma.nivel++;
         arma.xp = 0;
         arma.xpNext = Math.floor(arma.xpNext * 1.5);
         arma.daño += 2;
-        arma.critChance += 0.02;
-        arma.failChance = Math.max(0.05, arma.failChance - 0.02);
-        mostrarMensaje(`🎉 ¡${esArco ? 'Arco' : 'Puños'} subió al nivel ${arma.nivel}!`);
-        
+        arma.critChance = Math.min(0.50, arma.critChance + 0.02);
+        arma.failChance = Math.max(0.02, arma.failChance - 0.02);
+        resultado += ` | 🎉 ${esArco ? 'Arco' : 'Puños'} Nv.${arma.nivel}!`;
         if (esArco && arma.nivel >= 5) verificarLogro('arquero_experto', true);
         if (!esArco && arma.nivel >= 5) verificarLogro('luchador', true);
     }
     
-    // Verificar si el enemigo murió
     if (enemigo.health <= 0) {
         gameState.enemies.splice(enemigoIdx, 1);
         gameState.resources.food += 5;
-        resultado += ' | 🐺 Lobo eliminado (+5 comida)';
+        resultado += ' | 🐺 +5 comida';
         verificarLogro('cazador', true);
     }
     
@@ -372,38 +376,32 @@ function atacarEnemigo(targetX, targetY) {
 }
 
 function atacarDireccion() {
-    const targetX = gameState.player.x + lastDirection.x;
-    const targetY = gameState.player.y + lastDirection.y;
-    atacarEnemigo(targetX, targetY);
+    atacarEnemigo(gameState.player.x + lastDirection.x, gameState.player.y + lastDirection.y);
 }
 
-// Click en canvas para atacar
 canvas?.addEventListener('click', (e) => {
     if (!currentPlayer) return;
-    
     const rect = canvas.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
-    
     const offsetX = (canvas.width / 2) - (gameState.player.x * TILE_SIZE) - (TILE_SIZE / 2);
     const offsetY = (canvas.height / 2) - (gameState.player.y * TILE_SIZE) - (TILE_SIZE / 2);
-    
     const tileX = Math.floor((clickX - offsetX) / TILE_SIZE);
     const tileY = Math.floor((clickY - offsetY) / TILE_SIZE);
-    
     if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) {
         atacarEnemigo(tileX, tileY);
     }
 });
 
+// ===== RENDERIZADO CON ILUMINACIÓN =====
 function renderizarMapa() {
     if (!ctx) return;
-    
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     
     const offsetX = (canvas.width / 2) - (gameState.player.x * TILE_SIZE) - (TILE_SIZE / 2);
     const offsetY = (canvas.height / 2) - (gameState.player.y * TILE_SIZE) - (TILE_SIZE / 2);
 
+    // 1. Dibujar terreno
     for (let y = 0; y < MAP_SIZE; y++) {
         for (let x = 0; x < MAP_SIZE; x++) {
             const screenX = x * TILE_SIZE + offsetX;
@@ -411,10 +409,8 @@ function renderizarMapa() {
             if (screenX < -TILE_SIZE || screenX > canvas.width || screenY < -TILE_SIZE || screenY > canvas.height) continue;
 
             const terrain = gameState.map[y][x];
-            
             ctx.fillStyle = '#2d5016';
             ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
-            
             ctx.strokeStyle = '#1f3a0f';
             ctx.lineWidth = 0.5;
             ctx.strokeRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
@@ -448,7 +444,12 @@ function renderizarMapa() {
 
             const building = gameState.buildings.find(b => b.x === x && b.y === y);
             if (building) {
-                ctx.fillStyle = '#8b4513';
+                const colores = { 
+                    fogata: '#ff6600', refugio: '#8b4513', almacen: '#654321', 
+                    mesa: '#a0522d', cama: '#d2691e', muro: '#555', 
+                    trampa: '#8b7355', antorcha: '#ffaa00' 
+                };
+                ctx.fillStyle = colores[building.tipo] || '#8b4513';
                 ctx.fillRect(screenX + 2, screenY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
                 ctx.strokeStyle = '#c9a96e';
                 ctx.lineWidth = 1;
@@ -457,47 +458,21 @@ function renderizarMapa() {
         }
     }
 
-    // Renderizar enemigos
+    // 2. Renderizar enemigos
     gameState.enemies.forEach(lobo => {
         const screenX = lobo.x * TILE_SIZE + offsetX;
         const screenY = lobo.y * TILE_SIZE + offsetY;
-        
-        // Cuerpo del lobo
-        ctx.fillStyle = '#666';
+        ctx.fillStyle = '#555';
         ctx.beginPath();
         ctx.arc(screenX + 10, screenY + 10, 8, 0, Math.PI * 2);
         ctx.fill();
-        
-        // Barra de vida
-        const healthPercent = lobo.health / lobo.maxHealth;
         ctx.fillStyle = '#c0392b';
         ctx.fillRect(screenX + 2, screenY - 4, TILE_SIZE - 4, 3);
         ctx.fillStyle = '#27ae60';
-        ctx.fillRect(screenX + 2, screenY - 4, (TILE_SIZE - 4) * healthPercent, 3);
+        ctx.fillRect(screenX + 2, screenY - 4, (TILE_SIZE - 4) * (lobo.health / lobo.maxHealth), 3);
     });
 
-    // Destacar celdas cercanas a mesa de trabajo
-    const mesaCercana = gameState.buildings.find(b => {
-        if (b.tipo !== 'mesa') return false;
-        const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y);
-        return dist <= 1;
-    });
-    if (mesaCercana) {
-        for (let dy = -1; dy <= 1; dy++) {
-            for (let dx = -1; dx <= 1; dx++) {
-                const nx = gameState.player.x + dx, ny = gameState.player.y + dy;
-                if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE) {
-                    const screenX = nx * TILE_SIZE + offsetX;
-                    const screenY = ny * TILE_SIZE + offsetY;
-                    ctx.strokeStyle = '#ffd700';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(screenX + 1, screenY + 1, TILE_SIZE - 2, TILE_SIZE - 2);
-                }
-            }
-        }
-    }
-
-    // Jugador en el centro
+    // 3. Jugador en el centro
     const playerScreenX = canvas.width / 2;
     const playerScreenY = canvas.height / 2;
     ctx.fillStyle = '#3498db';
@@ -508,7 +483,7 @@ function renderizarMapa() {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Indicador de dirección de ataque
+    // Indicador de dirección
     const dirX = playerScreenX + lastDirection.x * TILE_SIZE;
     const dirY = playerScreenY + lastDirection.y * TILE_SIZE;
     ctx.strokeStyle = '#ffd700';
@@ -518,13 +493,67 @@ function renderizarMapa() {
     ctx.lineTo(dirX, dirY);
     ctx.stroke();
 
-    const esNoche = gameState.time.hour >= 20 || gameState.time.hour < 6;
-    if (esNoche) {
-        ctx.fillStyle = 'rgba(0, 0, 50, 0.4)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // 4. Oscuridad nocturna con zonas iluminadas
+    if (esNoche()) {
+        // Crear canvas temporal para máscara de luz
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        const tempCtx = tempCanvas.getContext('2d');
+        
+        // Oscurecer todo
+        tempCtx.fillStyle = 'rgba(0, 0, 30, 0.85)';
+        tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        
+        // "Cortar" zonas iluminadas (modo destination-out)
+        tempCtx.globalCompositeOperation = 'destination-out';
+        
+        // Luz del jugador (radio 3 celdas = 60px)
+        const gradienteJugador = tempCtx.createRadialGradient(
+            playerScreenX, playerScreenY, 0,
+            playerScreenX, playerScreenY, TILE_SIZE * 3
+        );
+        gradienteJugador.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        gradienteJugador.addColorStop(0.5, 'rgba(255, 255, 255, 0.7)');
+        gradienteJugador.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        tempCtx.fillStyle = gradienteJugador;
+        tempCtx.beginPath();
+        tempCtx.arc(playerScreenX, playerScreenY, TILE_SIZE * 3, 0, Math.PI * 2);
+        tempCtx.fill();
+        
+        // Luz de cada antorcha (radio 4 celdas = 80px)
+        gameState.buildings.filter(b => b.tipo === 'antorcha').forEach(antorcha => {
+            const ax = antorcha.x * TILE_SIZE + offsetX + TILE_SIZE / 2;
+            const ay = antorcha.y * TILE_SIZE + offsetY + TILE_SIZE / 2;
+            const gradiente = tempCtx.createRadialGradient(ax, ay, 0, ax, ay, TILE_SIZE * 4);
+            gradiente.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradiente.addColorStop(0.6, 'rgba(255, 255, 255, 0.6)');
+            gradiente.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            tempCtx.fillStyle = gradiente;
+            tempCtx.beginPath();
+            tempCtx.arc(ax, ay, TILE_SIZE * 4, 0, Math.PI * 2);
+            tempCtx.fill();
+        });
+        
+        // Luz de fogatas (radio 2 celdas)
+        gameState.buildings.filter(b => b.tipo === 'fogata').forEach(fogata => {
+            const fx = fogata.x * TILE_SIZE + offsetX + TILE_SIZE / 2;
+            const fy = fogata.y * TILE_SIZE + offsetY + TILE_SIZE / 2;
+            const gradiente = tempCtx.createRadialGradient(fx, fy, 0, fx, fy, TILE_SIZE * 2);
+            gradiente.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+            gradiente.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            tempCtx.fillStyle = gradiente;
+            tempCtx.beginPath();
+            tempCtx.arc(fx, fy, TILE_SIZE * 2, 0, Math.PI * 2);
+            tempCtx.fill();
+        });
+        
+        tempCtx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(tempCanvas, 0, 0);
     }
 }
 
+// ===== CONTROLES =====
 document.addEventListener('keydown', (e) => {
     if (!currentPlayer) return;
     
@@ -541,18 +570,21 @@ document.addEventListener('keydown', (e) => {
     }
     
     let newX = gameState.player.x, newY = gameState.player.y;
+    let moved = false;
     switch (e.key) {
-        case 'ArrowUp': case 'w': case 'W': newY--; lastDirection = { x: 0, y: -1 }; break;
-        case 'ArrowDown': case 's': case 'S': newY++; lastDirection = { x: 0, y: 1 }; break;
-        case 'ArrowLeft': case 'a': case 'A': newX--; lastDirection = { x: -1, y: 0 }; break;
-        case 'ArrowRight': newX++; lastDirection = { x: 1, y: 0 }; break;
+        case 'ArrowUp': case 'w': case 'W': newY--; lastDirection = { x: 0, y: -1 }; moved = true; break;
+        case 'ArrowDown': case 's': case 'S': newY++; lastDirection = { x: 0, y: 1 }; moved = true; break;
+        case 'ArrowLeft': case 'a': case 'A': newX--; lastDirection = { x: -1, y: 0 }; moved = true; break;
+        case 'ArrowRight': case 'd': case 'D': newX++; lastDirection = { x: 1, y: 0 }; moved = true; break;
         default: return;
     }
+    if (!moved) return;
     e.preventDefault();
     if (newX < 0 || newX >= MAP_SIZE || newY < 0 || newY >= MAP_SIZE) return;
     const building = gameState.buildings.find(b => b.x === newX && b.y === newY);
-    if (building && building.tipo !== 'fogata') return;
-    gameState.player.x = newX; gameState.player.y = newY;
+    if (building && building.tipo !== 'fogata' && building.tipo !== 'antorcha') return;
+    gameState.player.x = newX; 
+    gameState.player.y = newY;
     gameState.player.energy = Math.max(0, gameState.player.energy - 1);
     actualizarUI();
     verificarCercaniaMesa();
@@ -561,7 +593,7 @@ document.addEventListener('keydown', (e) => {
 function accionRecolectar() {
     const x = gameState.player.x, y = gameState.player.y;
     const terrain = gameState.map[y][x];
-    if (gameState.player.energy < 5) { mostrarMensaje('⚡ No tienes suficiente energía.'); return; }
+    if (gameState.player.energy < 5) { mostrarMensaje('⚡ Sin energía.'); return; }
 
     let cantidad = 0, recurso = '', logroId = null;
     switch (terrain) {
@@ -581,7 +613,7 @@ function accionRecolectar() {
             gameState.map[y][x] = TERRAIN.GRASS;
             break;
         default:
-            mostrarMensaje('❌ No hay nada que recolectar aquí.');
+            mostrarMensaje('❌ Nada que recolectar.');
             return;
     }
 
@@ -604,21 +636,19 @@ function accionRecolectar() {
 
 function accionConstruir(tipo) {
     const x = gameState.player.x, y = gameState.player.y;
-    const esBasica = RECETAS_BASICAS[tipo];
-    const esMesa = RECETAS_MESA[tipo];
-    if (!esBasica && !esMesa) { mostrarMensaje('Receta no encontrada.'); return; }
-    const receta = esBasica || esMesa;
+    const receta = RECETAS_BASICAS[tipo] || RECETAS_MESA[tipo];
+    if (!receta) { mostrarMensaje('Receta no encontrada.'); return; }
 
-    if (tipo !== 'fogata') {
+    if (tipo !== 'fogata' && tipo !== 'antorcha') {
         const existing = gameState.buildings.find(b => b.x === x && b.y === y);
-        if (existing) { mostrarMensaje('❌ Ya hay un edificio aquí.'); return; }
+        if (existing) { mostrarMensaje('❌ Ya hay algo aquí.'); return; }
     }
 
     let costoWood = receta.costo.wood, costoStone = receta.costo.stone;
     if (gameState.tools.martillo) { costoWood = Math.floor(costoWood * 0.7); costoStone = Math.floor(costoStone * 0.7); }
 
-    if (gameState.resources.wood < costoWood || gameState.resources.stone < costoStone) { mostrarMensaje('❌ No tienes suficientes recursos.'); return; }
-    if (gameState.player.energy < receta.energia) { mostrarMensaje('⚡ No tienes suficiente energía.'); return; }
+    if (gameState.resources.wood < costoWood || gameState.resources.stone < costoStone) { mostrarMensaje('❌ Faltan recursos.'); return; }
+    if (gameState.player.energy < receta.energia) { mostrarMensaje('⚡ Sin energía.'); return; }
 
     gameState.resources.wood -= costoWood;
     gameState.resources.stone -= costoStone;
@@ -627,7 +657,7 @@ function accionConstruir(tipo) {
     if (receta.esHerramienta) {
         gameState.tools[tipo] = true;
         actualizarPanelHerramientas();
-        mostrarMensaje(`✅ ${receta.nombre} fabricada! ${receta.efecto}`);
+        mostrarMensaje(`✅ ${receta.nombre}! ${receta.efecto}`);
         if (tipo === 'hacha') verificarLogro('filo', true);
         if (tipo === 'pico') verificarLogro('pico_pala', true);
         if (tipo === 'martillo') verificarLogro('manos_obra', true);
@@ -635,14 +665,23 @@ function accionConstruir(tipo) {
     } else {
         gameState.buildings.push({ x: x, y: y, tipo: tipo });
         gameState.stats.edificiosConstruidos++;
-        mostrarMensaje(`✅ ${receta.nombre} construida!`);
+        mostrarMensaje(`✅ ${receta.nombre}!`);
         if (tipo === 'fogata') verificarLogro('prometeo', true);
         if (tipo === 'mesa') verificarLogro('carpintero', true);
         if (tipo === 'refugio') verificarLogro('arquitecto', true);
         if (tipo === 'almacen') verificarLogro('almacenista', true);
         if (tipo === 'cama') verificarLogro('descanso', true);
-        if (tipo === 'muro') verificarLogro('constructor', true);
+        if (tipo === 'muro') {
+            verificarLogro('constructor', true);
+            // Verificar logro de perímetro (4 muros alrededor del jugador)
+            const murosCercanos = gameState.buildings.filter(b => {
+                if (b.tipo !== 'muro') return false;
+                return Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y) <= 2;
+            }).length;
+            if (murosCercanos >= 4) verificarLogro('amurallado', true);
+        }
         if (tipo === 'trampa') verificarLogro('cazador_trampas', true);
+        if (tipo === 'antorcha') verificarLogro('iluminador', true);
         verificarLogro('urbanista', gameState.stats.edificiosConstruidos >= 5);
         verificarLogro('metropoli', gameState.stats.edificiosConstruidos >= 10);
     }
@@ -652,10 +691,16 @@ function accionConstruir(tipo) {
 }
 
 function accionDormir() {
-    const tieneRefugio = gameState.buildings.some(b => { const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y); return b.tipo === 'refugio' && dist <= 1; });
-    if (!tieneRefugio) { mostrarMensaje('🏠 Necesitás estar junto a un refugio para dormir.'); return; }
+    const tieneRefugio = gameState.buildings.some(b => { 
+        const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y); 
+        return b.tipo === 'refugio' && dist <= 1; 
+    });
+    if (!tieneRefugio) { mostrarMensaje('🏠 Necesitás un refugio al lado.'); return; }
 
-    const tieneCama = gameState.buildings.some(b => { const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y); return b.tipo === 'cama' && dist <= 1; });
+    const tieneCama = gameState.buildings.some(b => { 
+        const dist = Math.abs(b.x - gameState.player.x) + Math.abs(b.y - gameState.player.y); 
+        return b.tipo === 'cama' && dist <= 1; 
+    });
 
     gameState.time.hour += 8;
     if (gameState.time.hour >= DAY_LENGTH) { gameState.time.hour -= DAY_LENGTH; gameState.time.day += 1; }
@@ -665,7 +710,7 @@ function accionDormir() {
     gameState.stats.vecesDormidas++;
     verificarLogro('dormilon', gameState.stats.vecesDormidas >= 10);
 
-    mostrarMensaje(`😴 Dormiste. +${energiaRecuperada} energía${tieneCama ? ' (cama)' : ''}`);
+    mostrarMensaje(`😴 +${energiaRecuperada} energía${tieneCama ? ' (cama)' : ''}`);
     actualizarUI();
     guardarEstado();
 }
@@ -689,13 +734,13 @@ function renderizarRecetasMesa() {
         if (yaExiste) continue;
         let costoWood = receta.costo.wood, costoStone = receta.costo.stone;
         if (gameState.tools.martillo) { costoWood = Math.floor(costoWood * 0.7); costoStone = Math.floor(costoStone * 0.7); }
-        const puedeCraftear = gameState.resources.wood >= costoWood && gameState.resources.stone >= costoStone && gameState.player.energy >= receta.energia;
+        const puede = gameState.resources.wood >= costoWood && gameState.resources.stone >= costoStone && gameState.player.energy >= receta.energia;
         const div = document.createElement('div');
         div.className = 'crafting-recipe';
-        div.innerHTML = `<div class="crafting-recipe-name">${receta.nombre}</div><div class="crafting-recipe-cost">🪵${costoWood} 🪨${costoStone} ⚡${receta.energia}</div><div class="crafting-recipe-effect">${receta.efecto}</div><button class="crafting-btn" ${!puedeCraftear ? 'disabled' : ''} onclick="accionConstruir('${key}')">${puedeCraftear ? '🔧 Construir' : '❌ Faltan recursos'}</button>`;
+        div.innerHTML = `<div class="crafting-recipe-name">${receta.nombre}</div><div class="crafting-recipe-cost">🪵${costoWood} 🪨${costoStone} ⚡${receta.energia}</div><div class="crafting-recipe-effect">${receta.efecto}</div><button class="crafting-btn" ${!puede ? 'disabled' : ''} onclick="accionConstruir('${key}')">${puede ? '🔧 Construir' : '❌ Faltan recursos'}</button>`;
         lista.appendChild(div);
     }
-    if (lista.children.length === 0) lista.innerHTML = '<p style="color:#888; font-size:0.8rem;">Ya construiste todo lo disponible.</p>';
+    if (lista.children.length === 0) lista.innerHTML = '<p style="color:#888; font-size:0.8rem;">Todo construido.</p>';
 }
 
 function actualizarPanelHerramientas() {
@@ -710,54 +755,15 @@ function actualizarPanelHerramientas() {
 }
 
 function verificarAtaqueNocturno() {
-    const tieneRefugio = gameState.buildings.some(b => b.tipo === 'refugio');
-    const probAtaque = tieneRefugio ? 0.10 : 0.30;
-    if (Math.random() < probAtaque) {
-        ataquePendiente = true;
-        document.getElementById('threat-panel').classList.remove('hidden');
-        document.getElementById('threat-text').textContent = '🐺 ¡Lobos merodean cerca! ¿Qué hacés?';
-        document.getElementById('btn-defender').disabled = !gameState.tools.arco;
-        if (!gameState.tools.arco) {
-            document.getElementById('btn-defender').textContent = '🏹 Sin arco (no podés defenderte)';
-        } else {
-            document.getElementById('btn-defender').textContent = '🏹 Defenderse (50% éxito)';
-        }
-    }
+    // Sistema legacy, ahora los lobos aparecen solos
 }
 
 function defenderAtaque() {
-    if (!ataquePendiente) return;
-    if (!gameState.tools.arco) { mostrarMensaje('❌ Necesitás un arco para defenderte.'); return; }
-    const gano = Math.random() < 0.5;
-    if (gano) {
-        gameState.resources.food += 5;
-        mostrarMensaje('🏹 ¡Defendiste el campamento! +5 comida (carne de lobo)');
-    } else {
-        gameState.player.health = Math.max(0, gameState.player.health - 30);
-        gameState.resources.food = Math.max(0, gameState.resources.food - 20);
-        mostrarMensaje('💀 Los lobos te ganaron. -30 salud, -20 comida');
-    }
-    ataquePendiente = false;
     document.getElementById('threat-panel').classList.add('hidden');
-    actualizarUI();
-    guardarEstado();
 }
 
 function esconderseAtaque() {
-    if (!ataquePendiente) return;
-    const tieneRefugio = gameState.buildings.some(b => b.tipo === 'refugio');
-    if (tieneRefugio) {
-        gameState.player.health = Math.max(0, gameState.player.health - 10);
-        mostrarMensaje('🏠 Te escondiste en el refugio. -10 salud por el susto.');
-    } else {
-        gameState.player.health = Math.max(0, gameState.player.health - 20);
-        gameState.resources.food = Math.max(0, gameState.resources.food - 10);
-        mostrarMensaje('😰 No tenés refugio. -20 salud, -10 comida.');
-    }
-    ataquePendiente = false;
     document.getElementById('threat-panel').classList.add('hidden');
-    actualizarUI();
-    guardarEstado();
 }
 
 function verificarLogro(id, condicion) {
@@ -766,7 +772,7 @@ function verificarLogro(id, condicion) {
     const logro = LOGROS_DEF.find(l => l.id === id);
     if (!logro) return;
     gameState.logros.push(id);
-    mostrarMensaje(`🏆 ¡Logro desbloqueado: ${logro.nombre}!`);
+    mostrarMensaje(`🏆 ¡${logro.nombre}!`);
     actualizarContadorLogros();
     guardarEstado();
 }
@@ -783,7 +789,7 @@ function mostrarLogros() {
         const desbloqueado = gameState.logros.includes(logro.id);
         const div = document.createElement('div');
         div.className = `logro-item ${desbloqueado ? 'desbloqueado' : ''}`;
-        div.innerHTML = `<div class="logro-icon">${logro.icono}</div><div class="logro-info"><div class="logro-nombre">${logro.nombre}</div><div class="logro-descripcion">${logro.descripcion}</div>${desbloqueado ? '<div class="logro-fecha">✅ Desbloqueado</div>' : ''}</div>`;
+        div.innerHTML = `<div class="logro-icon">${logro.icono}</div><div class="logro-info"><div class="logro-nombre">${logro.nombre}</div><div class="logro-descripcion">${logro.descripcion}</div>${desbloqueado ? '<div class="logro-fecha">✅</div>' : ''}</div>`;
         lista.appendChild(div);
     });
     document.getElementById('modal-logros').classList.remove('hidden');
@@ -807,7 +813,7 @@ function mostrarMensaje(texto) {
     const msgEl = document.getElementById('game-message');
     msgEl.textContent = texto;
     msgEl.classList.remove('hidden');
-    setTimeout(() => msgEl.classList.add('hidden'), 3000);
+    setTimeout(() => msgEl.classList.add('hidden'), 2500);
 }
 
 async function guardarEstado() {
@@ -816,11 +822,9 @@ async function guardarEstado() {
     localStorage.setItem('supervivenciaBackup', estadoStr);
     try {
         await db.from('players').update({ game_state: estadoStr, achievements: JSON.stringify(gameState.logros) }).eq('id', currentPlayer.id);
-    } catch (e) {
-        console.log('Guardado local OK, Supabase falló');
-    }
+    } catch (e) {}
 }
 
 function cerrarSesion() {
-    if (confirm('¿Seguro que querés salir?')) { guardarEstado(); localStorage.removeItem('supervivenciaUser'); location.reload(); }
+    if (confirm('¿Salir?')) { guardarEstado(); localStorage.removeItem('supervivenciaUser'); location.reload(); }
 }
