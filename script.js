@@ -1,5 +1,5 @@
 const SUPABASE_URL = 'https://gxnetkaobsydisqaanee.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4bmV0a2FvYnN5ZGlzcWFhbmVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTYwODAsImV4cCI6MjExMjA5MjA4MH0.OitmJDoz-EURHMXDD_qd1q9VDk0HiisfBWCLXeVnJbo';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4bmV0a2FvYnN5ZGlzcWFhbmVlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjUxNjA4MCwiZXhwIjoyMTEyMDkyMDgwfQ.fXysFNGOoQqk19epNvCug2A2nb_ht3TcJMainK-CpOA';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ===== SPRITES =====
