@@ -7,7 +7,7 @@ const spritesheet = new Image();
 spritesheet.src = 'sprites/tiny-town/tilemap_packed.png';
 let spritesheetListo = false;
 spritesheet.onload = () => { spritesheetListo = true; console.log('✅ Spritesheet cargado:', spritesheet.width, 'x', spritesheet.height); };
-spritesheet.onerror = () => { console.error('❌ No se cargó el spritesheet. Verificá la ruta.'); };
+spritesheet.onerror = () => { console.error('❌ No se cargó el spritesheet.'); };
 
 const SS_TILE = 16;
 const SS_COLS = 12;
@@ -27,7 +27,6 @@ function mostrarPaleta() {
     const filas = Math.floor(spritesheet.height / SS_TILE);
     const total = cols * filas;
     const zoom = 3;
-    // Canvas flotante que el loop NO puede borrar
     let overlay = document.getElementById('paleta-overlay');
     if (!overlay) {
         overlay = document.createElement('canvas');
@@ -106,13 +105,16 @@ const MAX_ENERGY = 500;
 const RADIO_MESA = 1;
 const RADIO_REFUGIO = 7;
 
-const TERRAIN = { GRASS: 0, TREE: 1, ROCK: 2, BUSH: 3 };
-const CLIMAS = {
-    soleado: { nombre: 'Soleado', icono: '☀️', efecto: 'Normal', regenRecursos: 1.0, consumoEnergia: 1 },
-    lluvia: { nombre: 'Lluvia', icono: '🌧️', efecto: 'Recursos x1.5', regenRecursos: 1.5, consumoEnergia: 2 },
-    sequia: { nombre: 'Sequía', icono: '🌵', efecto: 'Sin regen, hambre +1', regenRecursos: 0, consumoEnergia: 1 },
-    tormenta: { nombre: 'Tormenta', icono: '⛈️', efecto: 'Lobos x2', regenRecursos: 1.0, consumoEnergia: 3 }
-};
+// Tipos de tile en el mapa
+const TILE_TIERRA_1 = { fila: 3, col: 3 };
+const TILE_TIERRA_2 = { fila: 3, col: 5 };
+const TILE_TIERRA_3 = { fila: 3, col: 6 };
+const TILE_PASTO_1 = { fila: 0, col: 1 };
+const TILE_PASTO_2 = { fila: 1, col: 0 };
+const TILE_ARBOL = { fila: 2, col: 4 };
+const TILE_ROCA = { fila: 3, col: 7 };
+const TILE_HONGO = { fila: 2, col: 5 };
+const TILE_TIERRA_SOLA = { fila: 2, col: 1 };
 
 const RECETAS_BASICAS = {
     fogata: { nombre: 'Fogata', costo: { wood: 10, stone: 0 }, energia: 20, efecto: 'Calor y cocina', esEdificio: true },
@@ -232,30 +234,61 @@ async function entrarJuego() {
 
 function inicializarJuego() {
     gameState.map = [];
+    
+    // Paso 1: Llenar todo con tierra (mezcla de 3,3 / 3,5 / 3,6)
     for (let y = 0; y < MAP_SIZE; y++) {
         gameState.map[y] = [];
         for (let x = 0; x < MAP_SIZE; x++) {
             const rand = Math.random();
-            if (rand < 0.65) gameState.map[y][x] = TERRAIN.GRASS;
-            else if (rand < 0.82) gameState.map[y][x] = TERRAIN.TREE;
-            else if (rand < 0.93) gameState.map[y][x] = TERRAIN.ROCK;
-            else gameState.map[y][x] = TERRAIN.BUSH;
+            if (rand < 0.33) gameState.map[y][x] = { tipo: 'tierra', fila: 3, col: 3 };
+            else if (rand < 0.66) gameState.map[y][x] = { tipo: 'tierra', fila: 3, col: 5 };
+            else gameState.map[y][x] = { tipo: 'tierra', fila: 3, col: 6 };
         }
     }
-    gameState.player.x = Math.floor(MAP_SIZE / 2);
-    gameState.player.y = Math.floor(MAP_SIZE / 2);
-    gameState.map[gameState.player.y][gameState.player.x] = TERRAIN.GRASS;
-    for (let dy = -6; dy <= 6; dy++) {
-        for (let dx = -6; dx <= 6; dx++) {
-            const nx = gameState.player.x + dx, ny = gameState.player.y + dy;
-            if (nx >= 0 && nx < MAP_SIZE && ny >= 0 && ny < MAP_SIZE && (dx !== 0 || dy !== 0)) {
-                const rand = Math.random();
-                if (rand < 0.25) gameState.map[ny][nx] = TERRAIN.TREE;
-                else if (rand < 0.40) gameState.map[ny][nx] = TERRAIN.ROCK;
-                else if (rand < 0.50) gameState.map[ny][nx] = TERRAIN.BUSH;
+    
+    // Paso 2: Agregar parches de pasto pequeños (4x4 con 0,1 y 1,0)
+    for (let i = 0; i < 200; i++) {
+        const startX = Math.floor(Math.random() * (MAP_SIZE - 4));
+        const startY = Math.floor(Math.random() * (MAP_SIZE - 4));
+        for (let dy = 0; dy < 4; dy++) {
+            for (let dx = 0; dx < 4; dx++) {
+                const tile = (dx + dy) % 2 === 0 ? TILE_PASTO_1 : TILE_PASTO_2;
+                gameState.map[startY + dy][startX + dx] = { tipo: 'pasto', fila: tile.fila, col: tile.col };
             }
         }
     }
+    
+    // Paso 3: Agregar parches de pasto grandes (4x3 con patrón completo)
+    const patronPasto = [
+        [0, 0], [0, 1], [0, 2],
+        [1, 0], [1, 1], [1, 2],
+        [2, 0], [2, 1], [2, 2],
+        [3, 0], [3, 1], [3, 2]
+    ];
+    for (let i = 0; i < 50; i++) {
+        const startX = Math.floor(Math.random() * (MAP_SIZE - 3));
+        const startY = Math.floor(Math.random() * (MAP_SIZE - 4));
+        patronPasto.forEach(([dy, dx]) => {
+            gameState.map[startY + dy][startX + dx] = { tipo: 'pasto', fila: dy, col: dx };
+        });
+    }
+    
+    // Paso 4: Agregar recursos (árboles, rocas, hongos)
+    for (let i = 0; i < 500; i++) {
+        const x = Math.floor(Math.random() * MAP_SIZE);
+        const y = Math.floor(Math.random() * MAP_SIZE);
+        const rand = Math.random();
+        if (rand < 0.5) {
+            gameState.map[y][x] = { tipo: 'arbol', fila: TILE_ARBOL.fila, col: TILE_ARBOL.col };
+        } else if (rand < 0.8) {
+            gameState.map[y][x] = { tipo: 'roca', fila: TILE_ROCA.fila, col: TILE_ROCA.col };
+        } else {
+            gameState.map[y][x] = { tipo: 'hongo', fila: TILE_HONGO.fila, col: TILE_HONGO.col };
+        }
+    }
+    
+    gameState.player.x = Math.floor(MAP_SIZE / 2);
+    gameState.player.y = Math.floor(MAP_SIZE / 2);
     gameState.enemies = [];
     gameState.logros = [];
     gameState.resourceLimit = LIMITE_BASE;
@@ -392,11 +425,16 @@ function regenerarRecursos() {
     if (factor === 0) return;
     for (let y = 0; y < MAP_SIZE; y++) {
         for (let x = 0; x < MAP_SIZE; x++) {
-            if (gameState.map[y][x] === TERRAIN.GRASS) {
+            const tile = gameState.map[y][x];
+            if (tile.tipo === 'tierra' || tile.tipo === 'pasto') {
                 const rand = Math.random();
-                if (rand < 0.08 * factor) gameState.map[y][x] = TERRAIN.TREE;
-                else if (rand < 0.12 * factor) gameState.map[y][x] = TERRAIN.ROCK;
-                else if (rand < 0.16 * factor) gameState.map[y][x] = TERRAIN.BUSH;
+                if (rand < 0.02 * factor) {
+                    gameState.map[y][x] = { tipo: 'arbol', fila: TILE_ARBOL.fila, col: TILE_ARBOL.col };
+                } else if (rand < 0.03 * factor) {
+                    gameState.map[y][x] = { tipo: 'roca', fila: TILE_ROCA.fila, col: TILE_ROCA.col };
+                } else if (rand < 0.04 * factor) {
+                    gameState.map[y][x] = { tipo: 'hongo', fila: TILE_HONGO.fila, col: TILE_HONGO.col };
+                }
             }
         }
     }
@@ -534,28 +572,12 @@ function renderizarMapa() {
             const screenX = x * TILE;
             const screenY = y * TILE;
             if (mapX < 0 || mapX >= MAP_SIZE || mapY < 0 || mapY >= MAP_SIZE) continue;
-            const terrain = gameState.map[mapY][mapX];
+            const tile = gameState.map[mapY][mapX];
 
-            // TERRENO: primero dibujar fondo de color, luego sprite encima si hay
-            if (terrain === TERRAIN.GRASS) {
-                ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
-                ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(0, 0, screenX, screenY, TILE); // pasto
-            } else if (terrain === TERRAIN.TREE) {
-                ctx.fillStyle = '#2d5016';
-                ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(0, 5, screenX, screenY, TILE); // árbol (pino pequeño)
-            } else if (terrain === TERRAIN.ROCK) {
-                ctx.fillStyle = '#2d5016';
-                ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(0, 10, screenX, screenY, TILE); // roca pequeña
-            } else if (terrain === TERRAIN.BUSH) {
-                ctx.fillStyle = '#2d5016';
-                ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(0, 2, screenX, screenY, TILE); // arbusto
-            }
+            // Dibujar el tile
+            dibujarTilePorPos(tile.fila, tile.col, screenX, screenY, TILE);
 
-            // Edificios (dibujos básicos por ahora)
+            // Edificios
             const building = gameState.buildings.find(b => b.x === mapX && b.y === mapY);
             if (building) {
                 ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -709,26 +731,38 @@ function toggleHerramientas() {
 
 function accionRecolectar() {
     const x = gameState.player.x, y = gameState.player.y;
-    const terrain = gameState.map[y][x];
+    const tile = gameState.map[y][x];
     if (gameState.player.energy < 15) { mostrarMensaje('⚡ Sin energía. Comé algo.'); return; }
-    let cantidad = 0, recurso = '', logroId = null;
-    switch (terrain) {
-        case TERRAIN.TREE: cantidad = gameState.tools.hacha ? 10 : 5; recurso = 'wood'; logroId = 'lenador'; gameState.map[y][x] = TERRAIN.GRASS; break;
-        case TERRAIN.ROCK: cantidad = gameState.tools.pico ? 6 : 3; recurso = 'stone'; logroId = 'minero'; gameState.map[y][x] = TERRAIN.GRASS; break;
-        case TERRAIN.BUSH: cantidad = 2; recurso = 'food'; logroId = 'recolector'; gameState.map[y][x] = TERRAIN.GRASS; break;
-        default: mostrarMensaje('❌ Nada que recolectar.'); return;
+
+    if (tile.tipo === 'arbol') {
+        const cantidad = gameState.tools.hacha ? 10 : 5;
+        gameState.resources.wood += cantidad;
+        gameState.stats.totalRecolectado += cantidad;
+        gameState.player.energy -= 15;
+        gameState.map[y][x] = { tipo: 'pasto', fila: TILE_PASTO_1.fila, col: TILE_PASTO_1.col };
+        mostrarMensaje(`+${cantidad} madera (🪓 x2)`);
+        verificarLogro('lenador', true);
+    } else if (tile.tipo === 'roca') {
+        const cantidad = gameState.tools.pico ? 6 : 3;
+        gameState.resources.stone += cantidad;
+        gameState.stats.totalRecolectado += cantidad;
+        gameState.player.energy -= 15;
+        gameState.map[y][x] = { tipo: 'tierra', fila: TILE_TIERRA_SOLA.fila, col: TILE_TIERRA_SOLA.col };
+        mostrarMensaje(`+${cantidad} piedra (⛏️ x2)`);
+        verificarLogro('minero', true);
+    } else if (tile.tipo === 'hongo') {
+        const cantidad = 2;
+        gameState.resources.food += cantidad;
+        gameState.stats.totalRecolectado += cantidad;
+        gameState.player.energy -= 15;
+        gameState.map[y][x] = { tipo: 'pasto', fila: TILE_PASTO_1.fila, col: TILE_PASTO_1.col };
+        mostrarMensaje(`+${cantidad} comida`);
+        verificarLogro('recolector', true);
+    } else {
+        mostrarMensaje('❌ Nada que recolectar.');
+        return;
     }
-    const totalActual = gameState.resources.wood + gameState.resources.stone + gameState.resources.food;
-    if (totalActual + cantidad > gameState.resourceLimit) {
-        const espacio = gameState.resourceLimit - totalActual;
-        if (espacio <= 0) { mostrarMensaje('📦 ¡Límite alcanzado!'); return; }
-        cantidad = espacio;
-    }
-    gameState.resources[recurso] += cantidad;
-    gameState.stats.totalRecolectado += cantidad;
-    gameState.player.energy -= 15;
-    mostrarMensaje(`+${cantidad} ${recurso === 'wood' ? 'madera' : recurso === 'stone' ? 'piedra' : 'comida'}`);
-    if (logroId) verificarLogro(logroId, true);
+
     verificarLogro('acumulador', gameState.resources.wood >= 100);
     verificarLogro('cantero', gameState.resources.stone >= 100);
     verificarLogro('cocinero', gameState.resources.food >= 50);
@@ -998,5 +1032,4 @@ function cerrarSesion() {
     if (confirm('¿Salir?')) { guardarEstado(); localStorage.removeItem('supervivenciaUser'); location.reload(); }
 }
 
-// Exponer funciones a la consola
 window.mostrarPaleta = mostrarPaleta;
