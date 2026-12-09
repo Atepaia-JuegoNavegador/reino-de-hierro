@@ -112,10 +112,16 @@ window.addEventListener('DOMContentLoaded', () => {
 function ajustarCanvas() {
     const wrapper = document.querySelector('.canvas-wrapper');
     if (!wrapper || !canvas) return;
-    if (wrapper.offsetWidth === 0 || wrapper.offsetHeight === 0) return;
-    // Canvas ocupa todo el wrapper, sin forzar aspect-ratio
-    canvas.width = wrapper.clientWidth;
-    canvas.height = wrapper.clientHeight;
+    // Calcular tamaño disponible restando padding y borders
+    const rect = wrapper.getBoundingClientRect();
+    const w = Math.floor(rect.width) - 4;
+    const h = Math.floor(rect.height) - 4;
+    if (w < 100 || h < 100) return;
+    // Setear resolución interna EXACTA (sin CSS que estire)
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
 }
 
 async function entrarJuego() {
@@ -401,7 +407,9 @@ canvas?.addEventListener('click', (e) => {
     const startTileY = gameState.player.y - Math.floor(tilesY / 2);
     const tileX = startTileX + Math.floor(clickX / TILE);
     const tileY = startTileY + Math.floor(clickY / TILE);
-    if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) atacarEnemigo(tileX, tileY);
+    if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) {
+        atacarEnemigo(tileX, tileY);
+    }
 });
 
 function renderizarMapa() {
@@ -413,6 +421,10 @@ function renderizarMapa() {
     const startTileX = gameState.player.x - Math.floor(tilesX / 2);
     const startTileY = gameState.player.y - Math.floor(tilesY / 2);
 
+    // Fondo negro para zonas fuera del mapa
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     for (let y = 0; y < tilesY; y++) {
         for (let x = 0; x < tilesX; x++) {
             const mapX = startTileX + x;
@@ -421,9 +433,7 @@ function renderizarMapa() {
             const screenY = y * TILE;
 
             if (mapX < 0 || mapX >= MAP_SIZE || mapY < 0 || mapY >= MAP_SIZE) {
-                ctx.fillStyle = '#0a0a0a';
-                ctx.fillRect(screenX, screenY, TILE, TILE);
-                continue;
+                continue; // Ya está el fondo negro
             }
 
             const terrain = gameState.map[mapY][mapX];
@@ -474,10 +484,11 @@ function renderizarMapa() {
         }
     }
 
+    // Enemigos
     gameState.enemies.forEach(lobo => {
         const sx = (lobo.x - startTileX) * TILE;
         const sy = (lobo.y - startTileY) * TILE;
-        if (sx < 0 || sx > canvas.width || sy < 0 || sy > canvas.height) return;
+        if (sx < -TILE || sx > canvas.width + TILE || sy < -TILE || sy > canvas.height + TILE) return;
         ctx.fillStyle = '#555';
         ctx.beginPath();
         ctx.arc(sx + TILE / 2, sy + TILE / 2, TILE * 0.4, 0, Math.PI * 2);
@@ -488,27 +499,31 @@ function renderizarMapa() {
         ctx.fillRect(sx + 1, sy - 3, (TILE - 2) * (lobo.health / lobo.maxHealth), 3);
     });
 
-    const px = (gameState.player.x - startTileX) * TILE;
-    const py = (gameState.player.y - startTileY) * TILE;
+    // Jugador SIEMPRE en el centro exacto del canvas
+    const playerScreenX = Math.floor(tilesX / 2) * TILE + TILE / 2;
+    const playerScreenY = Math.floor(tilesY / 2) * TILE + TILE / 2;
+    
     ctx.fillStyle = '#3498db';
     ctx.beginPath();
-    ctx.arc(px + TILE / 2, py + TILE / 2, TILE * 0.4, 0, Math.PI * 2);
+    ctx.arc(playerScreenX, playerScreenY, TILE * 0.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
     ctx.stroke();
+    
+    // Dirección
     ctx.strokeStyle = '#ffd700';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(px + TILE / 2, py + TILE / 2);
-    ctx.lineTo(px + TILE / 2 + lastDirection.x * TILE, py + TILE / 2 + lastDirection.y * TILE);
+    ctx.moveTo(playerScreenX, playerScreenY);
+    ctx.lineTo(playerScreenX + lastDirection.x * TILE, playerScreenY + lastDirection.y * TILE);
     ctx.stroke();
 
-    // Efectos de clima
+    // Efectos de clima (siempre sobre todo el canvas)
     if (gameState.weather === 'lluvia') {
         ctx.strokeStyle = 'rgba(100, 150, 255, 0.5)';
         ctx.lineWidth = 1;
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 60; i++) {
             const rx = Math.random() * canvas.width;
             const ry = Math.random() * canvas.height;
             ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 8); ctx.stroke();
@@ -521,7 +536,7 @@ function renderizarMapa() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.strokeStyle = 'rgba(150, 150, 255, 0.6)';
         ctx.lineWidth = 1;
-        for (let i = 0; i < 60; i++) {
+        for (let i = 0; i < 80; i++) {
             const rx = Math.random() * canvas.width;
             const ry = Math.random() * canvas.height;
             ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 12); ctx.stroke();
@@ -532,6 +547,7 @@ function renderizarMapa() {
         }
     }
 
+    // Oscuridad nocturna
     if (esNoche()) {
         const tempCanvas = document.createElement('canvas');
         tempCanvas.width = canvas.width;
@@ -540,17 +556,20 @@ function renderizarMapa() {
         tempCtx.fillStyle = 'rgba(0, 0, 30, 0.85)';
         tempCtx.fillRect(0, 0, canvas.width, canvas.height);
         tempCtx.globalCompositeOperation = 'destination-out';
-        const gradJugador = tempCtx.createRadialGradient(px + TILE / 2, py + TILE / 2, 0, px + TILE / 2, py + TILE / 2, TILE * 4);
+        
+        const gradJugador = tempCtx.createRadialGradient(playerScreenX, playerScreenY, 0, playerScreenX, playerScreenY, TILE * 4);
         gradJugador.addColorStop(0, 'rgba(255,255,255,1)');
         gradJugador.addColorStop(0.5, 'rgba(255,255,255,0.7)');
         gradJugador.addColorStop(1, 'rgba(255,255,255,0)');
         tempCtx.fillStyle = gradJugador;
         tempCtx.beginPath();
-        tempCtx.arc(px + TILE / 2, py + TILE / 2, TILE * 4, 0, Math.PI * 2);
+        tempCtx.arc(playerScreenX, playerScreenY, TILE * 4, 0, Math.PI * 2);
         tempCtx.fill();
+        
         gameState.buildings.filter(b => b.tipo === 'antorcha').forEach(a => {
             const ax = (a.x - startTileX) * TILE + TILE / 2;
             const ay = (a.y - startTileY) * TILE + TILE / 2;
+            if (ax < 0 || ax > canvas.width || ay < 0 || ay > canvas.height) return;
             const g = tempCtx.createRadialGradient(ax, ay, 0, ax, ay, TILE * 5);
             g.addColorStop(0, 'rgba(255,255,255,1)');
             g.addColorStop(0.6, 'rgba(255,255,255,0.6)');
@@ -560,9 +579,11 @@ function renderizarMapa() {
             tempCtx.arc(ax, ay, TILE * 5, 0, Math.PI * 2);
             tempCtx.fill();
         });
+        
         gameState.buildings.filter(b => b.tipo === 'fogata').forEach(f => {
             const fx = (f.x - startTileX) * TILE + TILE / 2;
             const fy = (f.y - startTileY) * TILE + TILE / 2;
+            if (fx < 0 || fx > canvas.width || fy < 0 || fy > canvas.height) return;
             const g = tempCtx.createRadialGradient(fx, fy, 0, fx, fy, TILE * 3);
             g.addColorStop(0, 'rgba(255,255,255,0.9)');
             g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -571,6 +592,7 @@ function renderizarMapa() {
             tempCtx.arc(fx, fy, TILE * 3, 0, Math.PI * 2);
             tempCtx.fill();
         });
+        
         tempCtx.globalCompositeOperation = 'source-over';
         ctx.drawImage(tempCanvas, 0, 0);
     }
