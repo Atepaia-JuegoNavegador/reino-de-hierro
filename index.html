@@ -21,20 +21,22 @@
 
         <!-- JUEGO -->
         <div id="game-screen" class="screen hidden">
-            <header>
-                <div class="player-info">
-                    <span id="player-name" class="player-name">Superviviente</span>
-                    <span class="day">Día <span id="game-day">1</span> - <span id="game-time">08:00</span></span>
+            <header class="top-bar">
+                <div class="top-resources">
+                    <span class="res-item">🪵 <span id="res-wood">0</span></span>
+                    <span class="res-item">🪨 <span id="res-stone">0</span></span>
+                    <span class="res-item">🍖 <span id="res-food">0</span></span>
+                    <span class="res-item res-total">📊 <span id="res-total">0</span> / <span id="res-limit">100</span></span>
                 </div>
-                <div class="stats">
-                    <span class="health">❤️ <span id="stat-health">100</span></span>
-                    <span class="hunger">🍖 <span id="stat-hunger">100</span></span>
-                    <span class="energy">⚡ <span id="stat-energy">100</span></span>
+                <div class="top-stats">
+                    <span class="stat-item health">❤️ <span id="stat-health">100</span></span>
+                    <span class="stat-item hunger">🍖 <span id="stat-hunger">100</span></span>
+                    <span class="stat-item energy">⚡ <span id="stat-energy">100</span></span>
                 </div>
-                <div class="header-buttons">
-                    <button class="btn-logros" onclick="mostrarLogros()">🏆 <span id="logros-count">0</span>/25</button>
-                    <button class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
-                </div>
+                <button class="btn-logros" onclick="mostrarLogros()">🏆 <span id="logros-count">0</span>/25</button>
+                <span class="top-time">Día <span id="game-day">1</span> - <span id="game-time">08:00</span></span>
+                <span id="player-name" class="top-name">Superviviente</span>
+                <button class="btn-logout" onclick="cerrarSesion()">🚪 Salir</button>
             </header>
 
             <main class="game-main">
@@ -55,22 +57,16 @@
                     </div>
                 </div>
 
-                <!-- COLUMNA DERECHA: Paneles -->
+                <!-- COLUMNA DERECHA: Solo herramientas, acciones y mesa -->
                 <div class="right-column">
-                    <div class="panel resources-panel">
-                        <h3>📦 Recursos</h3>
-                        <div class="resource-item">🪵 Madera: <span id="res-wood">0</span></div>
-                        <div class="resource-item">🪨 Piedra: <span id="res-stone">0</span></div>
-                        <div class="resource-item">🍖 Comida: <span id="res-food">0</span></div>
-                        <div class="resource-item">📊 Total: <span id="res-total">0</span></div>
-                    </div>
-
                     <div class="panel tools-panel">
                         <h3>🔧 Herramientas</h3>
-                        <div class="tool-item" id="tool-hacha">🪓 Hacha: <span class="tool-status">❌</span></div>
-                        <div class="tool-item" id="tool-pico">⛏️ Pico: <span class="tool-status">❌</span></div>
-                        <div class="tool-item" id="tool-martillo">🔨 Martillo: <span class="tool-status">❌</span></div>
-                        <div class="tool-item" id="tool-arco">🏹 Arco: <span class="tool-status">❌</span></div>
+                        <div class="tools-grid">
+                            <div class="tool-item" id="tool-hacha">🪓 Hacha: <span class="tool-status">❌</span></div>
+                            <div class="tool-item" id="tool-pico">⛏️ Pico: <span class="tool-status">❌</span></div>
+                            <div class="tool-item" id="tool-martillo">🔨 Martillo: <span class="tool-status">❌</span></div>
+                            <div class="tool-item" id="tool-arco">🏹 Arco: <span class="tool-status">❌</span></div>
+                        </div>
                     </div>
 
                     <div class="panel actions-panel">
