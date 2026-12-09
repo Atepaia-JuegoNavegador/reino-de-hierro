@@ -103,9 +103,11 @@ window.addEventListener('DOMContentLoaded', () => {
 function ajustarCanvas() {
     const wrapper = document.querySelector('.canvas-wrapper');
     if (!wrapper || !canvas) return;
-    const size = Math.min(wrapper.clientWidth - 10, wrapper.clientHeight - 10, 700);
-    canvas.width = size;
-    canvas.height = size;
+    // El wrapper debe ser visible para medir correctamente
+    if (wrapper.offsetWidth === 0) return;
+    const size = Math.min(wrapper.clientWidth - 4, wrapper.clientHeight - 4, 800);
+    canvas.width = Math.max(400, size);
+    canvas.height = Math.max(400, size);
 }
 
 async function entrarJuego() {
@@ -139,6 +141,11 @@ async function entrarJuego() {
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('player-name').textContent = username;
+	// Esperar a que el layout se calcule con el game-screen visible
+setTimeout(() => {
+    ajustarCanvas();
+    renderizarMapa();
+}, 50);
 
     renderizarMapa();
     actualizarUI();
