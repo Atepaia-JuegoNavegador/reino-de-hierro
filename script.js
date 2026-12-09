@@ -10,7 +10,7 @@ spritesheet.onload = () => { spritesheetListo = true; console.log('✅ Spriteshe
 spritesheet.onerror = () => { console.error('❌ No se cargó el spritesheet. Verificá la ruta.'); };
 
 const SS_TILE = 16;
-const SS_COLS = 16;
+const SS_COLS = 12;
 
 function dibujarTilePorPos(fila, col, x, y, size = TILE) {
     if (!spritesheetListo) return false;
@@ -23,17 +23,44 @@ function dibujarTilePorPos(fila, col, x, y, size = TILE) {
 
 function mostrarPaleta() {
     if (!spritesheetListo) { console.log('Esperá a que cargue el spritesheet'); return; }
-    ctx.fillStyle = '#111';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const totalTiles = Math.floor((spritesheet.width / SS_TILE) * (spritesheet.height / SS_TILE));
     const cols = Math.floor(spritesheet.width / SS_TILE);
-    for (let i = 0; i < totalTiles; i++) {
+    const filas = Math.floor(spritesheet.height / SS_TILE);
+    const total = cols * filas;
+    const zoom = 3;
+    // Canvas flotante que el loop NO puede borrar
+    let overlay = document.getElementById('paleta-overlay');
+    if (!overlay) {
+        overlay = document.createElement('canvas');
+        overlay.id = 'paleta-overlay';
+        overlay.style.position = 'fixed';
+        overlay.style.top = '0';
+        overlay.style.left = '0';
+        overlay.style.width = '100%';
+        overlay.style.height = '100%';
+        overlay.style.background = 'rgba(0,0,0,0.92)';
+        overlay.style.zIndex = '9999';
+        overlay.style.cursor = 'pointer';
+        document.body.appendChild(overlay);
+        overlay.addEventListener('click', () => overlay.remove());
+    }
+    overlay.width = window.innerWidth;
+    overlay.height = window.innerHeight;
+    const octx = overlay.getContext('2d');
+    octx.fillStyle = 'rgba(0,0,0,0.92)';
+    octx.fillRect(0, 0, overlay.width, overlay.height);
+    octx.fillStyle = '#ffd700';
+    octx.font = '14px monospace';
+    octx.fillText('Paleta Tiny Town - clic para cerrar', 10, 20);
+    const startX = 10, startY = 30;
+    for (let i = 0; i < total; i++) {
         const r = Math.floor(i / cols), c = i % cols;
-        const x = c * SS_TILE, y = r * SS_TILE;
-        ctx.drawImage(spritesheet, c*SS_TILE, r*SS_TILE, SS_TILE, SS_TILE, x, y, SS_TILE, SS_TILE);
-        ctx.fillStyle = '#fff';
-        ctx.font = '7px monospace';
-        ctx.fillText(r + ',' + c, x + 1, y + 8);
+        const x = startX + c * SS_TILE * zoom;
+        const y = startY + r * SS_TILE * zoom;
+        octx.imageSmoothingEnabled = false;
+        octx.drawImage(spritesheet, c * SS_TILE, r * SS_TILE, SS_TILE, SS_TILE, x, y, SS_TILE * zoom, SS_TILE * zoom);
+        octx.fillStyle = '#fff';
+        octx.font = '10px monospace';
+        octx.fillText(r + ',' + c, x + 2, y + 12);
     }
 }
 
@@ -513,19 +540,19 @@ function renderizarMapa() {
             if (terrain === TERRAIN.GRASS) {
                 ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(0, 0, screenX, screenY, TILE); // pasto
+                // dibujarTilePorPos(0, 0, screenX, screenY, TILE); // pasto
             } else if (terrain === TERRAIN.TREE) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(4, 0, screenX, screenY, TILE); // árbol
+                // dibujarTilePorPos(4, 0, screenX, screenY, TILE); // arbol
             } else if (terrain === TERRAIN.ROCK) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(4, 8, screenX, screenY, TILE); // roca
+                // dibujarTilePorPos(4, 8, screenX, screenY, TILE); // roca
             } else if (terrain === TERRAIN.BUSH) {
                 ctx.fillStyle = '#2d5016';
                 ctx.fillRect(screenX, screenY, TILE, TILE);
-                dibujarTilePorPos(4, 4, screenX, screenY, TILE); // arbusto
+                // dibujarTilePorPos(4, 4, screenX, screenY, TILE); // arbusto
             }
 
             // Edificios (dibujos básicos por ahora)
