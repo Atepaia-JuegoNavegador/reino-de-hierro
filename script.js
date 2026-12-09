@@ -11,17 +11,17 @@ let lastDirection = { x: 0, y: 1 };
 let tickCount = 0;
 
 const gameState = {
-    player: { x: 750, y: 750, health: 100, hunger: 100, energy: 100 },
+    player: { x: 750, y: 750, health: 100, hunger: 100, energy: 500 },
     resources: { wood: 0, stone: 0, food: 0 },
     resourceLimit: 100,
-    stats: { totalRecolectado: 0, diasSobrevividos: 0, edificiosConstruidos: 0, vecesDormidas: 0, almacenes: 0, cosechas: 0, torresConstruidas: 0 },
+    stats: { totalRecolectado: 0, diasSobrevividos: 0, edificiosConstruidos: 0, vecesDormidas: 0, almacenes: 0, cosechas: 0, torresConstruidas: 0, movimientos: 0 },
     tools: { hacha: false, pico: false, martillo: false, arco: false },
     weapons: {
         punos: { nivel: 1, xp: 0, xpNext: 10, daño: 5, critChance: 0.10, failChance: 0.20 },
         arco: { nivel: 1, xp: 0, xpNext: 10, daño: 8, critChance: 0.10, failChance: 0.20, rango: 5 }
     },
     buildings: [],
-    farm: null,
+    farm: [],
     enemies: [],
     map: [],
     time: { day: 1, hour: 8, minute: 0 },
@@ -31,39 +31,42 @@ const gameState = {
 
 const MAP_SIZE = 1500;
 const TILE = 16;
-const TICK_RATE = 1000;
 const DAY_LENGTH = 24;
-const MINUTES_PER_TICK = 12;
+const MINUTES_PER_MOVE = 15;
 const LIMITE_BASE = 100;
 const LIMITE_POR_ALMACEN = 50;
 const TORRE_ALCANCE = 3;
-const TORRE_DAÑO = 5;
+const TORRE_DAÑO = 8;
 const FARM_TIEMPO_CRECIMIENTO = 3;
+const MAX_ENERGY = 500;
+const RADIO_MESA = 1;
+const RADIO_REFUGIO = 7;
 
 const TERRAIN = { GRASS: 0, TREE: 1, ROCK: 2, BUSH: 3 };
 const CLIMAS = {
     soleado: { nombre: 'Soleado', icono: '☀️', efecto: 'Normal', regenRecursos: 1.0, consumoEnergia: 1 },
-    lluvia: { nombre: 'Lluvia', icono: '🌧️', efecto: 'Recursos x1.5, energía -1 extra', regenRecursos: 1.5, consumoEnergia: 2 },
-    sequia: { nombre: 'Sequía', icono: '🌵', efecto: 'Sin regen, hambre +1 extra', regenRecursos: 0, consumoEnergia: 1 },
-    tormenta: { nombre: 'Tormenta', icono: '⛈️', efecto: 'Lobos x2 agresivos', regenRecursos: 1.0, consumoEnergia: 3 }
+    lluvia: { nombre: 'Lluvia', icono: '🌧️', efecto: 'Recursos x1.5', regenRecursos: 1.5, consumoEnergia: 2 },
+    sequia: { nombre: 'Sequía', icono: '🌵', efecto: 'Sin regen, hambre +1', regenRecursos: 0, consumoEnergia: 1 },
+    tormenta: { nombre: 'Tormenta', icono: '⛈️', efecto: 'Lobos x2', regenRecursos: 1.0, consumoEnergia: 3 }
 };
 
 const RECETAS_BASICAS = {
-    fogata: { nombre: 'Fogata', costo: { wood: 10, stone: 0 }, energia: 5, efecto: 'Calor y cocina', esEdificio: true },
-    hacha: { nombre: 'Hacha', costo: { wood: 5, stone: 3 }, energia: 8, efecto: 'Madera x2', esHerramienta: true },
-    pico: { nombre: 'Pico', costo: { wood: 5, stone: 5 }, energia: 8, efecto: 'Piedra x2', esHerramienta: true },
-    martillo: { nombre: 'Martillo', costo: { wood: 3, stone: 7 }, energia: 8, efecto: 'Construcción -30%', esHerramienta: true },
-    arco: { nombre: 'Arco', costo: { wood: 8, stone: 2 }, energia: 10, efecto: 'Ataque a 5 celdas', esHerramienta: true },
-    mesa: { nombre: 'Mesa de Trabajo', costo: { wood: 15, stone: 10 }, energia: 12, efecto: 'Crafting avanzado', esEdificio: true },
-    antorcha: { nombre: 'Antorcha', costo: { wood: 5, stone: 0 }, energia: 3, efecto: 'Ilumina 4 celdas', esEdificio: true }
+    fogata: { nombre: 'Fogata', costo: { wood: 10, stone: 0 }, energia: 20, efecto: 'Calor y cocina', esEdificio: true },
+    hacha: { nombre: 'Hacha', costo: { wood: 5, stone: 3 }, energia: 30, efecto: 'Madera x2', esHerramienta: true },
+    pico: { nombre: 'Pico', costo: { wood: 5, stone: 5 }, energia: 30, efecto: 'Piedra x2', esHerramienta: true },
+    martillo: { nombre: 'Martillo', costo: { wood: 3, stone: 7 }, energia: 30, efecto: 'Construcción -30%', esHerramienta: true },
+    arco: { nombre: 'Arco', costo: { wood: 8, stone: 2 }, energia: 40, efecto: 'Ataque a 5 celdas', esHerramienta: true },
+    mesa: { nombre: 'Mesa de Trabajo', costo: { wood: 15, stone: 10 }, energia: 50, efecto: 'Construir en 3x3', esEdificio: true },
+    antorcha: { nombre: 'Antorcha', costo: { wood: 5, stone: 0 }, energia: 15, efecto: 'Ilumina 4 celdas', esEdificio: true },
+    muro_madera: { nombre: 'Muro de Madera', costo: { wood: 8, stone: 0 }, energia: 20, efecto: 'Bloquea lobos (destruible)', esEdificio: true },
+    muro_piedra: { nombre: 'Muro de Piedra', costo: { wood: 10, stone: 15 }, energia: 30, efecto: 'Bloquea lobos (indestructible)', esEdificio: true }
 };
 
 const RECETAS_MESA = {
-    almacen: { nombre: 'Almacén', costo: { wood: 15, stone: 15 }, energia: 10, efecto: '+50 límite recursos' },
-    refugio: { nombre: 'Refugio', costo: { wood: 20, stone: 10 }, energia: 15, efecto: 'Dormir y protegerse' },
-    muro: { nombre: 'Muro', costo: { wood: 3, stone: 5 }, energia: 5, efecto: 'Bloquea enemigos' },
-    torre: { nombre: 'Torre de Defensa', costo: { wood: 25, stone: 20 }, energia: 20, efecto: 'Ataca lobos en radio 3' },
-    campo: { nombre: 'Campo de Cultivo', costo: { wood: 12, stone: 8 }, energia: 12, efecto: 'Plantar y cosechar comida' }
+    almacen: { nombre: 'Almacén', costo: { wood: 15, stone: 15 }, energia: 40, efecto: '+50 límite recursos' },
+    refugio: { nombre: 'Refugio', costo: { wood: 20, stone: 10 }, energia: 60, efecto: 'Dormir + expande zona 15x15' },
+    torre: { nombre: 'Torre de Defensa', costo: { wood: 30, stone: 25 }, energia: 80, efecto: 'Ataca lobos, los distrae' },
+    campo: { nombre: 'Campo de Cultivo', costo: { wood: 12, stone: 8 }, energia: 50, efecto: 'Plantar y cosechar' }
 };
 
 const LOGROS_DEF = [
@@ -112,12 +115,10 @@ window.addEventListener('DOMContentLoaded', () => {
 function ajustarCanvas() {
     const wrapper = document.querySelector('.canvas-wrapper');
     if (!wrapper || !canvas) return;
-    // Calcular tamaño disponible restando padding y borders
     const rect = wrapper.getBoundingClientRect();
     const w = Math.floor(rect.width) - 4;
     const h = Math.floor(rect.height) - 4;
     if (w < 100 || h < 100) return;
-    // Setear resolución interna EXACTA (sin CSS que estire)
     canvas.width = w;
     canvas.height = h;
     canvas.style.width = w + 'px';
@@ -195,7 +196,25 @@ function inicializarJuego() {
     gameState.resourceLimit = LIMITE_BASE;
     gameState.stats.almacenes = 0;
     gameState.weather = 'soleado';
-    gameState.farm = null;
+    gameState.farm = [];
+}
+
+function puedeConstruirEn(x, y) {
+    const cercaMesa = gameState.buildings.some(b => {
+        if (b.tipo !== 'mesa') return false;
+        return Math.abs(b.x - x) <= RADIO_MESA && Math.abs(b.y - y) <= RADIO_MESA;
+    });
+    if (cercaMesa) return true;
+
+    const refugios = gameState.buildings.filter(b => b.tipo === 'refugio');
+    if (refugios.length === 0) return false;
+    
+    const radioBase = RADIO_REFUGIO;
+    const radioExpandido = Math.floor(radioBase * (1 + (refugios.length - 1) * 0.20));
+    
+    return refugios.some(r => {
+        return Math.abs(r.x - x) <= radioExpandido && Math.abs(r.y - y) <= radioExpandido;
+    });
 }
 
 function iniciarLoops() {
@@ -217,52 +236,54 @@ function cambiarClima() {
     }
 }
 
-function tickJuego() {
-    tickCount++;
-    gameState.time.minute += MINUTES_PER_TICK;
-    if (gameState.time.minute >= 60) { gameState.time.minute = 0; gameState.time.hour += 1; }
-    if (gameState.time.hour >= DAY_LENGTH) {
-        gameState.time.hour = 0;
-        gameState.time.day += 1;
-        gameState.stats.diasSobrevividos++;
-        verificarLogro('primer_dia', gameState.stats.diasSobrevividos >= 1);
-        verificarLogro('superviviente', gameState.stats.diasSobrevividos >= 7);
-        verificarLogro('veterano', gameState.stats.diasSobrevividos >= 30);
-        verificarLogro('leyenda', gameState.stats.diasSobrevividos >= 100);
-        cambiarClima();
-        if (gameState.farm && gameState.farm.plantado && gameState.farm.diasCreciendo < FARM_TIEMPO_CRECIMIENTO) {
-            gameState.farm.diasCreciendo++;
-            if (gameState.farm.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO) {
-                mostrarMensaje('🌾 ¡Cosecha lista para recoger!');
-            }
+function avanzarTiempoPorMovimiento() {
+    gameState.stats.movimientos++;
+    gameState.time.minute += MINUTES_PER_MOVE;
+    if (gameState.time.minute >= 60) {
+        gameState.time.minute -= 60;
+        gameState.time.hour += 1;
+        if (gameState.time.hour >= DAY_LENGTH) {
+            gameState.time.hour = 0;
+            gameState.time.day += 1;
+            gameState.stats.diasSobrevividos++;
+            verificarLogro('primer_dia', gameState.stats.diasSobrevividos >= 1);
+            verificarLogro('superviviente', gameState.stats.diasSobrevividos >= 7);
+            verificarLogro('veterano', gameState.stats.diasSobrevividos >= 30);
+            verificarLogro('leyenda', gameState.stats.diasSobrevividos >= 100);
+            cambiarClima();
+            gameState.farm.forEach(f => {
+                if (f.plantado && f.diasCreciendo < FARM_TIEMPO_CRECIMIENTO) {
+                    f.diasCreciendo++;
+                    if (f.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO) {
+                        mostrarMensaje('🌾 ¡Un cultivo está listo!');
+                    }
+                }
+            });
         }
     }
-
-    const clima = CLIMAS[gameState.weather];
     if (gameState.time.minute === 0) {
         const hambreExtra = gameState.weather === 'sequia' ? 2 : 1;
         gameState.player.hunger = Math.max(0, gameState.player.hunger - hambreExtra);
-        const consumo = esNoche() ? 2 * clima.consumoEnergia : 1 * clima.consumoEnergia;
+        const consumo = esNoche() ? 2 * CLIMAS[gameState.weather].consumoEnergia : 1 * CLIMAS[gameState.weather].consumoEnergia;
         gameState.player.energy = Math.max(0, gameState.player.energy - consumo);
-        // Regeneración pasiva x2: +3 cada 2 horas de día
         if (!esNoche() && gameState.time.hour % 2 === 0) {
-            gameState.player.energy = Math.min(100, gameState.player.energy + 3);
+            gameState.player.energy = Math.min(MAX_ENERGY, gameState.player.energy + 3);
         }
     }
+}
 
+function tickJuego() {
+    tickCount++;
     if (gameState.player.hunger === 0) gameState.player.health = Math.max(0, gameState.player.health - 2);
     if (gameState.player.energy === 0) gameState.player.health = Math.max(0, gameState.player.health - 1);
     if (gameState.player.hunger > 50 && gameState.player.energy > 50) gameState.player.health = Math.min(100, gameState.player.health + 2);
-
     if (gameState.time.hour === 0 && gameState.time.minute === 0) regenerarRecursos();
     if (gameState.time.minute === 0 && gameState.time.hour % 5 === 0) guardarEstado();
-
     if (tickCount % 15 === 0) {
         moverEnemigos();
         atacarJugadorDesdeLobos();
         atacarTorres();
     }
-
     actualizarUI();
     verificarCercaniaMesa();
     verificarCercaniaCampo();
@@ -272,7 +293,7 @@ function accionComer() {
     if (gameState.resources.food < 1) { mostrarMensaje('❌ No tenés comida.'); return; }
     gameState.resources.food -= 1;
     gameState.player.hunger = Math.min(100, gameState.player.hunger + 20);
-    gameState.player.energy = Math.min(100, gameState.player.energy + 10);
+    gameState.player.energy = Math.min(MAX_ENERGY, gameState.player.energy + 10);
     mostrarMensaje('🍖 Comiste. +20 hambre, +10 energía');
     actualizarUI();
     guardarEstado();
@@ -340,31 +361,104 @@ function spawnLobo() {
     gameState.enemies.push({ x, y, tipo: 'lobo', health: 20, maxHealth: 20, daño: 10 });
 }
 
-function hayMuroEn(x, y) { return gameState.buildings.some(b => b.x === x && b.y === y && b.tipo === 'muro'); }
+function hayMuroEn(x, y) { return gameState.buildings.some(b => b.x === x && b.y === y && b.tipo.startsWith('muro')); }
 
 function moverEnemigos() {
     if (!esNoche()) { gameState.enemies = []; return; }
     if (gameState.enemies.length < 5 && Math.random() < 0.4) spawnLobo();
+    
+    const torres = gameState.buildings.filter(b => b.tipo === 'torre');
+    const almacenes = gameState.buildings.filter(b => b.tipo === 'almacen');
+    
     gameState.enemies.forEach(lobo => {
-        const dx = gameState.player.x - lobo.x;
-        const dy = gameState.player.y - lobo.y;
-        if (Math.abs(dx) + Math.abs(dy) <= 1) return;
+        let targetX, targetY, targetTipo;
+        
+        let torreCercana = null, distTorre = Infinity;
+        torres.forEach(t => {
+            const d = Math.abs(t.x - lobo.x) + Math.abs(t.y - lobo.y);
+            if (d < distTorre) { distTorre = d; torreCercana = t; }
+        });
+        
+        let almacenCercano = null, distAlmacen = Infinity;
+        almacenes.forEach(a => {
+            const d = Math.abs(a.x - lobo.x) + Math.abs(a.y - lobo.y);
+            if (d < distAlmacen) { distAlmacen = d; almacenCercano = a; }
+        });
+        
+        const distJugador = Math.abs(gameState.player.x - lobo.x) + Math.abs(gameState.player.y - lobo.y);
+        
+        if (torreCercana && distTorre <= 15) {
+            targetX = torreCercana.x; targetY = torreCercana.y; targetTipo = 'torre';
+        } else if (almacenCercano && distAlmacen <= 15) {
+            targetX = almacenCercano.x; targetY = almacenCercano.y; targetTipo = 'almacen';
+        } else {
+            targetX = gameState.player.x; targetY = gameState.player.y; targetTipo = 'jugador';
+        }
+        
+        const dx = targetX - lobo.x;
+        const dy = targetY - lobo.y;
+        const dist = Math.abs(dx) + Math.abs(dy);
+        
+        if (dist <= 1) {
+            if (targetTipo === 'torre') {
+                mostrarMensaje(`🐺 Lobo atacando torre`);
+            } else if (targetTipo === 'almacen') {
+                const robo = Math.min(5, gameState.resources.food);
+                gameState.resources.food -= robo;
+                mostrarMensaje(`🐺 ¡Lobo robó ${robo} comida!`);
+            } else if (targetTipo === 'jugador') {
+                const multiplicador = gameState.weather === 'tormenta' ? 2 : 1;
+                gameState.player.health = Math.max(0, gameState.player.health - lobo.daño * multiplicador);
+                mostrarMensaje(`🐺 ¡Un lobo te mordió! -${lobo.daño * multiplicador} HP`);
+            }
+            return;
+        }
+        
         const moveX = dx !== 0 ? Math.sign(dx) : 0;
         const moveY = dy !== 0 ? Math.sign(dy) : 0;
         let newX = lobo.x + moveX, newY = lobo.y;
-        if (newX < 0 || newX >= MAP_SIZE || hayMuroEn(newX, newY)) { newX = lobo.x; newY = lobo.y + moveY; }
-        if (newY < 0 || newY >= MAP_SIZE || hayMuroEn(newX, newY)) { newX = lobo.x; newY = lobo.y; }
+        
+        const edificioEnCamino = gameState.buildings.find(b => b.x === newX && b.y === newY);
+        if (edificioEnCamino && edificioEnCamino.tipo.startsWith('muro')) {
+            if (edificioEnCamino.tipo === 'muro_madera') {
+                edificioEnCamino.hp -= 10;
+                mostrarMensaje(`🐺 Lobo atacando muro de madera (${edificioEnCamino.hp} HP)`);
+                if (edificioEnCamino.hp <= 0) {
+                    gameState.buildings = gameState.buildings.filter(b => b !== edificioEnCamino);
+                    mostrarMensaje('💥 ¡Muro de madera destruido!');
+                }
+            } else {
+                mostrarMensaje(`🐺 Lobo golpea muro de piedra`);
+            }
+            newX = lobo.x; newY = lobo.y;
+        } else if (newX < 0 || newX >= MAP_SIZE || hayMuroEn(newX, newY)) {
+            newX = lobo.x; newY = lobo.y + moveY;
+            const edificioEnCamino2 = gameState.buildings.find(b => b.x === newX && b.y === newY);
+            if (edificioEnCamino2 && edificioEnCamino2.tipo.startsWith('muro')) {
+                if (edificioEnCamino2.tipo === 'muro_madera') {
+                    edificioEnCamino2.hp -= 10;
+                    if (edificioEnCamino2.hp <= 0) {
+                        gameState.buildings = gameState.buildings.filter(b => b !== edificioEnCamino2);
+                        mostrarMensaje('💥 ¡Muro de madera destruido!');
+                    }
+                }
+                newX = lobo.x; newY = lobo.y;
+            } else if (newY < 0 || newY >= MAP_SIZE) {
+                newX = lobo.x; newY = lobo.y;
+            }
+        }
+        
         if (newX !== lobo.x || newY !== lobo.y) { lobo.x = newX; lobo.y = newY; }
     });
 }
 
 function atacarEnemigo(targetX, targetY) {
-    if (gameState.player.energy < 5) { mostrarMensaje('⚡ Sin energía para atacar.'); return; }
+    if (gameState.player.energy < 5) { mostrarMensaje('⚡ Sin energía.'); return; }
     const arma = gameState.tools.arco ? gameState.weapons.arco : gameState.weapons.punos;
     const esArco = gameState.tools.arco;
     const rango = esArco ? arma.rango : 1;
     const dist = Math.abs(targetX - gameState.player.x) + Math.abs(targetY - gameState.player.y);
-    if (dist > rango) { mostrarMensaje(`❌ Fuera de rango. ${esArco ? 'Arco: 5' : 'Puños: 1'} celda`); return; }
+    if (dist > rango) { mostrarMensaje(`❌ Fuera de rango.`); return; }
     const enemigoIdx = gameState.enemies.findIndex(e => e.x === targetX && e.y === targetY);
     if (enemigoIdx === -1) { mostrarMensaje('❌ No hay enemigo ahí.'); return; }
     const enemigo = gameState.enemies[enemigoIdx];
@@ -374,7 +468,7 @@ function atacarEnemigo(targetX, targetY) {
     else if (roll < arma.failChance + arma.critChance) { daño = Math.floor(arma.daño * 2); resultado = `💥 ¡CRÍTICO! -${daño} HP`; }
     else { daño = arma.daño; resultado = `⚔️ Golpe -${daño} HP`; }
     enemigo.health -= daño;
-    gameState.player.energy -= 5;
+    gameState.player.energy -= 15;
     arma.xp += 1;
     if (arma.xp >= arma.xpNext) {
         arma.nivel++; arma.xp = 0; arma.xpNext = Math.floor(arma.xpNext * 1.5);
@@ -407,11 +501,10 @@ canvas?.addEventListener('click', (e) => {
     const startTileY = gameState.player.y - Math.floor(tilesY / 2);
     const tileX = startTileX + Math.floor(clickX / TILE);
     const tileY = startTileY + Math.floor(clickY / TILE);
-    if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) {
-        atacarEnemigo(tileX, tileY);
-    }
+    if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) atacarEnemigo(tileX, tileY);
 });
 
+// ===== RENDERIZADO CON GRÁFICOS MEJORADOS =====
 function renderizarMapa() {
     if (!ctx || canvas.width === 0) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -432,86 +525,323 @@ function renderizarMapa() {
             const screenX = x * TILE;
             const screenY = y * TILE;
 
-            if (mapX < 0 || mapX >= MAP_SIZE || mapY < 0 || mapY >= MAP_SIZE) {
-                continue; // Ya está el fondo negro
-            }
+            if (mapX < 0 || mapX >= MAP_SIZE || mapY < 0 || mapY >= MAP_SIZE) continue;
 
             const terrain = gameState.map[mapY][mapX];
-            ctx.fillStyle = '#2d5016';
+            
+            // Pasto con variación sutil
+            ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
             ctx.fillRect(screenX, screenY, TILE, TILE);
             ctx.strokeStyle = '#1f3a0f';
             ctx.lineWidth = 0.5;
             ctx.strokeRect(screenX, screenY, TILE, TILE);
 
             if (terrain === TERRAIN.TREE) {
-                ctx.fillStyle = '#4a2a0a';
-                ctx.fillRect(screenX + TILE * 0.4, screenY + TILE * 0.6, TILE * 0.2, TILE * 0.4);
-                ctx.fillStyle = '#1a4a0a';
+                // Sombra del árbol
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
                 ctx.beginPath();
-                ctx.arc(screenX + TILE / 2, screenY + TILE * 0.4, TILE * 0.35, 0, Math.PI * 2);
+                ctx.ellipse(screenX + TILE/2 + 2, screenY + TILE*0.75, TILE*0.35, TILE*0.12, 0, 0, Math.PI*2);
                 ctx.fill();
+                // Tronco
+                ctx.fillStyle = '#4a2a0a';
+                ctx.fillRect(screenX + TILE*0.42, screenY + TILE*0.55, TILE*0.16, TILE*0.4);
+                // Copa (3 círculos superpuestos)
+                ctx.fillStyle = '#1a4a0a';
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.5, screenY + TILE*0.35, TILE*0.32, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.38, screenY + TILE*0.42, TILE*0.24, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.62, screenY + TILE*0.42, TILE*0.24, 0, Math.PI*2); ctx.fill();
+                // Brillo en la copa
+                ctx.fillStyle = '#2a6a1a';
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.45, screenY + TILE*0.3, TILE*0.12, 0, Math.PI*2); ctx.fill();
             } else if (terrain === TERRAIN.ROCK) {
+                // Sombra
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(screenX + TILE/2 + 1, screenY + TILE*0.7, TILE*0.3, TILE*0.1, 0, 0, Math.PI*2);
+                ctx.fill();
+                // Roca principal
                 ctx.fillStyle = '#888';
                 ctx.beginPath();
-                ctx.arc(screenX + TILE / 2, screenY + TILE / 2, TILE * 0.3, 0, Math.PI * 2);
+                ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.32, 0, Math.PI*2);
                 ctx.fill();
-                ctx.fillStyle = '#aaa';
+                // Roca secundaria
+                ctx.fillStyle = '#999';
                 ctx.beginPath();
-                ctx.arc(screenX + TILE * 0.4, screenY + TILE * 0.4, TILE * 0.15, 0, Math.PI * 2);
+                ctx.arc(screenX + TILE*0.35, screenY + TILE*0.45, TILE*0.2, 0, Math.PI*2);
+                ctx.fill();
+                // Grieta
+                ctx.strokeStyle = '#666';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(screenX + TILE*0.4, screenY + TILE*0.4);
+                ctx.lineTo(screenX + TILE*0.6, screenY + TILE*0.6);
+                ctx.stroke();
+                // Brillo
+                ctx.fillStyle = '#bbb';
+                ctx.beginPath();
+                ctx.arc(screenX + TILE*0.42, screenY + TILE*0.42, TILE*0.08, 0, Math.PI*2);
                 ctx.fill();
             } else if (terrain === TERRAIN.BUSH) {
+                // Sombra
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.beginPath();
+                ctx.ellipse(screenX + TILE/2 + 1, screenY + TILE*0.7, TILE*0.25, TILE*0.08, 0, 0, Math.PI*2);
+                ctx.fill();
+                // Arbusto
                 ctx.fillStyle = '#4a7c23';
                 ctx.beginPath();
-                ctx.arc(screenX + TILE / 2, screenY + TILE / 2, TILE * 0.25, 0, Math.PI * 2);
+                ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.28, 0, Math.PI*2);
                 ctx.fill();
+                ctx.fillStyle = '#6a9c43';
+                ctx.beginPath();
+                ctx.arc(screenX + TILE*0.42, screenY + TILE*0.45, TILE*0.18, 0, Math.PI*2);
+                ctx.fill();
+                // Bayas (puntos rojos)
+                ctx.fillStyle = '#c0392b';
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.55, screenY + TILE*0.55, TILE*0.06, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(screenX + TILE*0.45, screenY + TILE*0.6, TILE*0.05, 0, Math.PI*2); ctx.fill();
             }
 
+            // Edificios con detalles
             const building = gameState.buildings.find(b => b.x === mapX && b.y === mapY);
             if (building) {
-                const colores = { fogata: '#ff6600', refugio: '#8b4513', almacen: '#654321', mesa: '#a0522d', cama: '#d2691e', muro: '#555', trampa: '#8b7355', antorcha: '#ffaa00', torre: '#4a4a6a', campo: '#a0d468' };
-                ctx.fillStyle = colores[building.tipo] || '#8b4513';
-                ctx.fillRect(screenX + 1, screenY + 1, TILE - 2, TILE - 2);
-                ctx.strokeStyle = '#c9a96e';
-                ctx.lineWidth = 1;
-                ctx.strokeRect(screenX + 1, screenY + 1, TILE - 2, TILE - 2);
-                if (building.tipo === 'campo' && gameState.farm && gameState.farm.plantado) {
-                    ctx.fillStyle = gameState.farm.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO ? '#ffd700' : '#4a7c23';
+                // Sombra del edificio
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fillRect(screenX + 2, screenY + TILE - 3, TILE - 2, 3);
+                
+                if (building.tipo === 'fogata') {
+                    ctx.fillStyle = '#555';
+                    ctx.fillRect(screenX + 3, screenY + TILE*0.7, TILE - 6, TILE*0.25);
+                    // Llamas
+                    ctx.fillStyle = '#ff6600';
                     ctx.beginPath();
-                    ctx.arc(screenX + TILE / 2, screenY + TILE / 2, TILE * 0.2, 0, Math.PI * 2);
+                    ctx.moveTo(screenX + TILE*0.3, screenY + TILE*0.7);
+                    ctx.lineTo(screenX + TILE*0.5, screenY + TILE*0.2);
+                    ctx.lineTo(screenX + TILE*0.7, screenY + TILE*0.7);
+                    ctx.closePath();
                     ctx.fill();
+                    ctx.fillStyle = '#ffcc00';
+                    ctx.beginPath();
+                    ctx.moveTo(screenX + TILE*0.4, screenY + TILE*0.6);
+                    ctx.lineTo(screenX + TILE*0.5, screenY + TILE*0.35);
+                    ctx.lineTo(screenX + TILE*0.6, screenY + TILE*0.6);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (building.tipo === 'refugio') {
+                    // Base
+                    ctx.fillStyle = '#8b4513';
+                    ctx.fillRect(screenX + 1, screenY + TILE*0.5, TILE - 2, TILE*0.45);
+                    // Techo triangular
+                    ctx.fillStyle = '#654321';
+                    ctx.beginPath();
+                    ctx.moveTo(screenX, screenY + TILE*0.5);
+                    ctx.lineTo(screenX + TILE/2, screenY + TILE*0.1);
+                    ctx.lineTo(screenX + TILE, screenY + TILE*0.5);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Puerta
+                    ctx.fillStyle = '#4a2a0a';
+                    ctx.fillRect(screenX + TILE*0.4, screenY + TILE*0.6, TILE*0.2, TILE*0.35);
+                } else if (building.tipo === 'almacen') {
+                    ctx.fillStyle = '#654321';
+                    ctx.fillRect(screenX + 1, screenY + TILE*0.3, TILE - 2, TILE*0.65);
+                    // Techo
+                    ctx.fillStyle = '#4a2a0a';
+                    ctx.fillRect(screenX, screenY + TILE*0.2, TILE, TILE*0.15);
+                    // Caja adentro
+                    ctx.fillStyle = '#8b6914';
+                    ctx.fillRect(screenX + TILE*0.3, screenY + TILE*0.5, TILE*0.4, TILE*0.3);
+                } else if (building.tipo === 'mesa') {
+                    // Patas
+                    ctx.fillStyle = '#4a2a0a';
+                    ctx.fillRect(screenX + 2, screenY + TILE*0.6, 2, TILE*0.35);
+                    ctx.fillRect(screenX + TILE - 4, screenY + TILE*0.6, 2, TILE*0.35);
+                    // Tabla
+                    ctx.fillStyle = '#a0522d';
+                    ctx.fillRect(screenX + 1, screenY + TILE*0.5, TILE - 2, TILE*0.15);
+                } else if (building.tipo === 'torre') {
+                    // Base
+                    ctx.fillStyle = '#4a4a6a';
+                    ctx.fillRect(screenX + 2, screenY + TILE*0.3, TILE - 4, TILE*0.65);
+                    // Almena
+                    ctx.fillStyle = '#3a3a5a';
+                    ctx.fillRect(screenX + 1, screenY + TILE*0.2, TILE - 2, TILE*0.15);
+                    // Bandera
+                    ctx.fillStyle = '#c0392b';
+                    ctx.fillRect(screenX + TILE*0.5, screenY + TILE*0.05, TILE*0.3, TILE*0.1);
+                } else if (building.tipo === 'muro_madera') {
+                    ctx.fillStyle = '#8b6914';
+                    ctx.fillRect(screenX + 1, screenY + TILE*0.3, TILE - 2, TILE*0.65);
+                    // Tablas horizontales
+                    ctx.strokeStyle = '#6b4914';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(screenX + 1, screenY + TILE*0.5);
+                    ctx.lineTo(screenX + TILE - 1, screenY + TILE*0.5);
+                    ctx.moveTo(screenX + 1, screenY + TILE*0.7);
+                    ctx.lineTo(screenX + TILE - 1, screenY + TILE*0.7);
+                    ctx.stroke();
+                    // Barra de HP si está dañado
+                    if (building.hp < 30) {
+                        ctx.fillStyle = '#333';
+                        ctx.fillRect(screenX + 1, screenY - 3, TILE - 2, 3);
+                        ctx.fillStyle = '#27ae60';
+                        ctx.fillRect(screenX + 1, screenY - 3, (TILE - 2) * (building.hp / 30), 3);
+                    }
+                } else if (building.tipo === 'muro_piedra') {
+                    ctx.fillStyle = '#696969';
+                    ctx.fillRect(screenX + 1, screenY + TILE*0.25, TILE - 2, TILE*0.7);
+                    // Ladrillos
+                    ctx.strokeStyle = '#555';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(screenX + 2, screenY + TILE*0.3, TILE*0.4, TILE*0.25);
+                    ctx.strokeRect(screenX + TILE*0.6, screenY + TILE*0.3, TILE*0.35, TILE*0.25);
+                    ctx.strokeRect(screenX + 2, screenY + TILE*0.6, TILE*0.4, TILE*0.3);
+                    ctx.strokeRect(screenX + TILE*0.6, screenY + TILE*0.6, TILE*0.35, TILE*0.3);
+                } else if (building.tipo === 'antorcha') {
+                    // Palo
+                    ctx.fillStyle = '#4a2a0a';
+                    ctx.fillRect(screenX + TILE*0.45, screenY + TILE*0.4, TILE*0.1, TILE*0.55);
+                    // Llama
+                    ctx.fillStyle = '#ffaa00';
+                    ctx.beginPath();
+                    ctx.arc(screenX + TILE/2, screenY + TILE*0.3, TILE*0.2, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffdd00';
+                    ctx.beginPath();
+                    ctx.arc(screenX + TILE/2, screenY + TILE*0.28, TILE*0.12, 0, Math.PI*2);
+                    ctx.fill();
+                } else if (building.tipo === 'campo') {
+                    // Tierra labrada
+                    ctx.fillStyle = '#5a3a1a';
+                    ctx.fillRect(screenX + 1, screenY + 1, TILE - 2, TILE - 2);
+                    // Surcos
+                    ctx.strokeStyle = '#3a2a0a';
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i < 3; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(screenX + 2, screenY + TILE*0.3 + i*TILE*0.25);
+                        ctx.lineTo(screenX + TILE - 2, screenY + TILE*0.3 + i*TILE*0.25);
+                        ctx.stroke();
+                    }
+                    // Planta si está plantado
+                    const campo = gameState.farm.find(f => f.x === mapX && f.y === mapY && f.plantado);
+                    if (campo) {
+                        if (campo.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO) {
+                            // Planta madura (dorada)
+                            ctx.fillStyle = '#ffd700';
+                            ctx.beginPath();
+                            ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.25, 0, Math.PI*2);
+                            ctx.fill();
+                            ctx.fillStyle = '#ffaa00';
+                            ctx.beginPath();
+                            ctx.arc(screenX + TILE*0.4, screenY + TILE*0.45, TILE*0.15, 0, Math.PI*2);
+                            ctx.fill();
+                        } else {
+                            // Brote verde
+                            ctx.fillStyle = '#4a7c23';
+                            ctx.fillRect(screenX + TILE*0.45, screenY + TILE*0.5, TILE*0.1, TILE*0.3);
+                            ctx.fillStyle = '#6a9c43';
+                            ctx.beginPath();
+                            ctx.arc(screenX + TILE*0.5, screenY + TILE*0.45, TILE*0.15, 0, Math.PI*2);
+                            ctx.fill();
+                        }
+                    }
+                } else {
+                    // Default
+                    const colores = { fogata: '#ff6600', refugio: '#8b4513', almacen: '#654321', mesa: '#a0522d', cama: '#d2691e', muro: '#555', trampa: '#8b7355' };
+                    ctx.fillStyle = colores[building.tipo] || '#8b4513';
+                    ctx.fillRect(screenX + 1, screenY + 1, TILE - 2, TILE - 2);
+                    ctx.strokeStyle = '#c9a96e';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(screenX + 1, screenY + 1, TILE - 2, TILE - 2);
                 }
             }
         }
     }
 
-    // Enemigos
+    // Enemigos (lobos) con más detalle
     gameState.enemies.forEach(lobo => {
         const sx = (lobo.x - startTileX) * TILE;
         const sy = (lobo.y - startTileY) * TILE;
-        if (sx < -TILE || sx > canvas.width + TILE || sy < -TILE || sy > canvas.height + TILE) return;
+        if (sx < 0 || sx > canvas.width || sy < 0 || sy > canvas.height) return;
+        
+        // Sombra
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath();
+        ctx.ellipse(sx + TILE/2 + 1, sy + TILE*0.75, TILE*0.35, TILE*0.1, 0, 0, Math.PI*2);
+        ctx.fill();
+        
+        // Cuerpo
         ctx.fillStyle = '#555';
         ctx.beginPath();
-        ctx.arc(sx + TILE / 2, sy + TILE / 2, TILE * 0.4, 0, Math.PI * 2);
+        ctx.ellipse(sx + TILE/2, sy + TILE/2, TILE*0.4, TILE*0.3, 0, 0, Math.PI*2);
         ctx.fill();
-        ctx.fillStyle = '#c0392b';
+        // Cabeza
+        ctx.fillStyle = '#666';
+        ctx.beginPath();
+        ctx.arc(sx + TILE*0.65, sy + TILE*0.4, TILE*0.2, 0, Math.PI*2);
+        ctx.fill();
+        // Ojos rojos
+        ctx.fillStyle = '#ff0000';
+        ctx.fillRect(sx + TILE*0.68, sy + TILE*0.35, TILE*0.06, TILE*0.06);
+        ctx.fillRect(sx + TILE*0.75, sy + TILE*0.35, TILE*0.06, TILE*0.06);
+        // Orejas
+        ctx.fillStyle = '#444';
+        ctx.beginPath();
+        ctx.moveTo(sx + TILE*0.6, sy + TILE*0.3);
+        ctx.lineTo(sx + TILE*0.65, sy + TILE*0.2);
+        ctx.lineTo(sx + TILE*0.7, sy + TILE*0.3);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Barra de vida
+        ctx.fillStyle = '#333';
         ctx.fillRect(sx + 1, sy - 3, TILE - 2, 3);
         ctx.fillStyle = '#27ae60';
         ctx.fillRect(sx + 1, sy - 3, (TILE - 2) * (lobo.health / lobo.maxHealth), 3);
     });
 
-    // Jugador SIEMPRE en el centro exacto del canvas
+    // Jugador con más detalle
     const playerScreenX = Math.floor(tilesX / 2) * TILE + TILE / 2;
     const playerScreenY = Math.floor(tilesY / 2) * TILE + TILE / 2;
     
-    ctx.fillStyle = '#3498db';
+    // Sombra
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath();
-    ctx.arc(playerScreenX, playerScreenY, TILE * 0.4, 0, Math.PI * 2);
+    ctx.ellipse(playerScreenX + 1, playerScreenY + TILE*0.55, TILE*0.35, TILE*0.12, 0, 0, Math.PI*2);
     ctx.fill();
+    
+    // Cuerpo (torso)
+    ctx.fillStyle = '#2980b9';
+    ctx.fillRect(playerScreenX - TILE*0.3, playerScreenY - TILE*0.1, TILE*0.6, TILE*0.5);
+    // Cabeza
+    ctx.fillStyle = '#f4c2a0';
+    ctx.beginPath();
+    ctx.arc(playerScreenX, playerScreenY - TILE*0.2, TILE*0.22, 0, Math.PI*2);
+    ctx.fill();
+    // Pelo
+    ctx.fillStyle = '#4a2a0a';
+    ctx.beginPath();
+    ctx.arc(playerScreenX, playerScreenY - TILE*0.28, TILE*0.2, Math.PI, Math.PI*2);
+    ctx.fill();
+    // Ojos
+    ctx.fillStyle = '#000';
+    ctx.fillRect(playerScreenX - TILE*0.1, playerScreenY - TILE*0.22, TILE*0.04, TILE*0.05);
+    ctx.fillRect(playerScreenX + TILE*0.06, playerScreenY - TILE*0.22, TILE*0.04, TILE*0.05);
+    // Piernas
+    ctx.fillStyle = '#3a2a1a';
+    ctx.fillRect(playerScreenX - TILE*0.25, playerScreenY + TILE*0.35, TILE*0.2, TILE*0.2);
+    ctx.fillRect(playerScreenX + TILE*0.05, playerScreenY + TILE*0.35, TILE*0.2, TILE*0.2);
+    
+    // Borde blanco
     ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(playerScreenX, playerScreenY, TILE*0.4, 0, Math.PI*2);
     ctx.stroke();
     
-    // Dirección
+    // Indicador de dirección
     ctx.strokeStyle = '#ffd700';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -519,7 +849,7 @@ function renderizarMapa() {
     ctx.lineTo(playerScreenX + lastDirection.x * TILE, playerScreenY + lastDirection.y * TILE);
     ctx.stroke();
 
-    // Efectos de clima (siempre sobre todo el canvas)
+    // Efectos de clima
     if (gameState.weather === 'lluvia') {
         ctx.strokeStyle = 'rgba(100, 150, 255, 0.5)';
         ctx.lineWidth = 1;
@@ -617,7 +947,8 @@ document.addEventListener('keydown', (e) => {
     const building = gameState.buildings.find(b => b.x === newX && b.y === newY);
     if (building && building.tipo !== 'fogata' && building.tipo !== 'antorcha' && building.tipo !== 'campo') return;
     gameState.player.x = newX; gameState.player.y = newY;
-    gameState.player.energy = Math.max(0, gameState.player.energy - 1);
+    gameState.player.energy = Math.max(0, gameState.player.energy - 2);
+    avanzarTiempoPorMovimiento();
     actualizarUI();
     verificarCercaniaMesa();
     verificarCercaniaCampo();
@@ -631,7 +962,7 @@ function toggleHerramientas() {
 function accionRecolectar() {
     const x = gameState.player.x, y = gameState.player.y;
     const terrain = gameState.map[y][x];
-    if (gameState.player.energy < 5) { mostrarMensaje('⚡ Sin energía. Comé algo o dormí.'); return; }
+    if (gameState.player.energy < 15) { mostrarMensaje('⚡ Sin energía. Comé algo.'); return; }
 
     let cantidad = 0, recurso = '', logroId = null;
     switch (terrain) {
@@ -650,7 +981,7 @@ function accionRecolectar() {
 
     gameState.resources[recurso] += cantidad;
     gameState.stats.totalRecolectado += cantidad;
-    gameState.player.energy -= 5;
+    gameState.player.energy -= 15;
 
     mostrarMensaje(`+${cantidad} ${recurso === 'wood' ? 'madera' : recurso === 'stone' ? 'piedra' : 'comida'}`);
     if (logroId) verificarLogro(logroId, true);
@@ -668,16 +999,23 @@ function accionConstruir(tipo) {
     const receta = RECETAS_BASICAS[tipo] || RECETAS_MESA[tipo];
     if (!receta) { mostrarMensaje('Receta no encontrada.'); return; }
 
-    if (tipo !== 'fogata' && tipo !== 'antorcha') {
+    if (!['fogata', 'antorcha', 'campo', 'muro_madera', 'muro_piedra'].includes(tipo)) {
         const existing = gameState.buildings.find(b => b.x === x && b.y === y);
         if (existing) { mostrarMensaje('❌ Ya hay algo aquí.'); return; }
+    }
+
+    if (tipo !== 'mesa' && tipo !== 'fogata' && tipo !== 'antorcha') {
+        if (!puedeConstruirEn(x, y)) {
+            mostrarMensaje('❌ Necesitás Mesa o Refugio cerca.');
+            return;
+        }
     }
 
     let costoWood = receta.costo.wood, costoStone = receta.costo.stone;
     if (gameState.tools.martillo) { costoWood = Math.floor(costoWood * 0.7); costoStone = Math.floor(costoStone * 0.7); }
 
     if (gameState.resources.wood < costoWood || gameState.resources.stone < costoStone) { mostrarMensaje('❌ Faltan recursos.'); return; }
-    if (gameState.player.energy < receta.energia) { mostrarMensaje('⚡ Sin energía. Comé o dormí.'); return; }
+    if (gameState.player.energy < receta.energia) { mostrarMensaje('⚡ Sin energía.'); return; }
 
     gameState.resources.wood -= costoWood;
     gameState.resources.stone -= costoStone;
@@ -692,7 +1030,10 @@ function accionConstruir(tipo) {
         if (tipo === 'martillo') verificarLogro('manos_obra', true);
         if (tipo === 'arco') verificarLogro('arquero', true);
     } else {
-        gameState.buildings.push({ x, y, tipo });
+        const edificio = { x, y, tipo };
+        if (tipo === 'muro_madera') edificio.hp = 30;
+        if (tipo === 'muro_piedra') edificio.hp = 999;
+        gameState.buildings.push(edificio);
         gameState.stats.edificiosConstruidos++;
         mostrarMensaje(`✅ ${receta.nombre}!`);
         if (tipo === 'almacen') {
@@ -701,13 +1042,13 @@ function accionConstruir(tipo) {
             verificarLogro('almacenista', true);
         }
         if (tipo === 'torre') { gameState.stats.torresConstruidas++; verificarLogro('guardian', true); }
-        if (tipo === 'campo') gameState.farm = { plantado: false, diasCreciendo: 0, x, y };
+        if (tipo === 'campo') gameState.farm.push({ plantado: false, diasCreciendo: 0, x, y });
         if (tipo === 'fogata') verificarLogro('prometeo', true);
         if (tipo === 'mesa') verificarLogro('carpintero', true);
         if (tipo === 'refugio') verificarLogro('arquitecto', true);
-        if (tipo === 'muro') {
+        if (tipo === 'muro_madera' || tipo === 'muro_piedra') {
             verificarLogro('constructor', true);
-            if (gameState.buildings.filter(b => b.tipo === 'muro').length >= 4) verificarLogro('amurallado', true);
+            if (gameState.buildings.filter(b => b.tipo.startsWith('muro')).length >= 4) verificarLogro('amurallado', true);
         }
         if (tipo === 'antorcha') verificarLogro('iluminador', true);
         verificarLogro('urbanista', gameState.stats.edificiosConstruidos >= 5);
@@ -726,7 +1067,7 @@ function accionDormir() {
     if (!tieneRefugio) { mostrarMensaje('🏠 Necesitás un refugio al lado.'); return; }
     gameState.time.hour += 8;
     if (gameState.time.hour >= DAY_LENGTH) { gameState.time.hour -= DAY_LENGTH; gameState.time.day += 1; }
-    gameState.player.energy = Math.min(100, gameState.player.energy + 80);
+    gameState.player.energy = Math.min(MAX_ENERGY, gameState.player.energy + 80);
     gameState.player.hunger = Math.max(0, gameState.player.hunger - 10);
     gameState.stats.vecesDormidas++;
     verificarLogro('dormilon', gameState.stats.vecesDormidas >= 10);
@@ -742,22 +1083,52 @@ function verificarCercaniaMesa() {
     else { panel.classList.add('hidden'); }
 }
 
+function obtenerGrupoConectado(campo) {
+    const visitados = new Set();
+    const cola = [campo];
+    const grupo = [];
+    visitados.add(`${campo.x},${campo.y}`);
+    while (cola.length > 0) {
+        const actual = cola.shift();
+        grupo.push(actual);
+        const adyacentes = gameState.farm.filter(f => {
+            if (visitados.has(`${f.x},${f.y}`)) return false;
+            const dist = Math.abs(f.x - actual.x) + Math.abs(f.y - actual.y);
+            return dist === 1;
+        });
+        adyacentes.forEach(a => {
+            visitados.add(`${a.x},${a.y}`);
+            cola.push(a);
+        });
+    }
+    return grupo;
+}
+
+function calcularCosechaGrupo(grupo) {
+    const listos = grupo.filter(f => f.plantado && f.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO);
+    const base = listos.length * 20;
+    const bono = listos.length;
+    return base + bono;
+}
+
 function verificarCercaniaCampo() {
-    const cerca = gameState.farm && Math.abs(gameState.farm.x - gameState.player.x) + Math.abs(gameState.farm.y - gameState.player.y) <= 1;
+    const campoCercano = gameState.farm.find(f => Math.abs(f.x - gameState.player.x) + Math.abs(f.y - gameState.player.y) <= 1);
     const panel = document.getElementById('farm-panel');
-    if (cerca && gameState.farm) {
+    if (campoCercano) {
         panel.classList.remove('hidden');
+        const grupo = obtenerGrupoConectado(campoCercano);
         const info = document.getElementById('farm-info');
-        if (!gameState.farm.plantado) {
-            info.textContent = '🟫 Campo vacío. Plantá semillas (2🍖).';
+        if (!campoCercano.plantado) {
+            info.textContent = `🟫 Campo vacío. Plantá (2🍖). Grupo: ${grupo.length}`;
             document.getElementById('btn-plantar').disabled = gameState.resources.food < 2;
             document.getElementById('btn-cosechar').disabled = true;
-        } else if (gameState.farm.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO) {
-            info.textContent = '🌾 ¡Cosecha lista! +20 comida';
+        } else if (campoCercano.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO) {
+            const total = calcularCosechaGrupo(grupo);
+            info.textContent = `🌾 ¡Listo! Cosecha: ${total} comida`;
             document.getElementById('btn-plantar').disabled = true;
             document.getElementById('btn-cosechar').disabled = false;
         } else {
-            info.textContent = `🌱 Creciendo: día ${gameState.farm.diasCreciendo}/${FARM_TIEMPO_CRECIMIENTO}`;
+            info.textContent = `🌱 Creciendo: día ${campoCercano.diasCreciendo}/${FARM_TIEMPO_CRECIMIENTO}. Grupo: ${grupo.length}`;
             document.getElementById('btn-plantar').disabled = true;
             document.getElementById('btn-cosechar').disabled = true;
         }
@@ -767,11 +1138,12 @@ function verificarCercaniaCampo() {
 }
 
 function accionPlantar() {
-    if (!gameState.farm || gameState.farm.plantado) return;
+    const campoCercano = gameState.farm.find(f => Math.abs(f.x - gameState.player.x) + Math.abs(f.y - gameState.player.y) <= 1);
+    if (!campoCercano || campoCercano.plantado) return;
     if (gameState.resources.food < 2) { mostrarMensaje('❌ Necesitás 2 comida.'); return; }
     gameState.resources.food -= 2;
-    gameState.farm.plantado = true;
-    gameState.farm.diasCreciendo = 0;
+    campoCercano.plantado = true;
+    campoCercano.diasCreciendo = 0;
     mostrarMensaje('🌱 Semillas plantadas. Crecerá en 3 días.');
     verificarCercaniaCampo();
     actualizarUI();
@@ -779,17 +1151,24 @@ function accionPlantar() {
 }
 
 function accionCosechar() {
-    if (!gameState.farm || !gameState.farm.plantado || gameState.farm.diasCreciendo < FARM_TIEMPO_CRECIMIENTO) return;
-    const cantidad = 20;
+    const campoCercano = gameState.farm.find(f => Math.abs(f.x - gameState.player.x) + Math.abs(f.y - gameState.player.y) <= 1);
+    if (!campoCercano || !campoCercano.plantado || campoCercano.diasCreciendo < FARM_TIEMPO_CRECIMIENTO) return;
+    
+    const grupo = obtenerGrupoConectado(campoCercano);
+    const listos = grupo.filter(f => f.plantado && f.diasCreciendo >= FARM_TIEMPO_CRECIMIENTO);
+    const total = calcularCosechaGrupo(grupo);
+    
     const totalActual = gameState.resources.wood + gameState.resources.stone + gameState.resources.food;
     const espacio = Math.max(0, gameState.resourceLimit - totalActual);
-    const real = Math.min(cantidad, espacio);
+    const real = Math.min(total, espacio);
     if (real <= 0) { mostrarMensaje('📦 Sin espacio.'); return; }
+    
     gameState.resources.food += real;
     gameState.stats.totalRecolectado += real;
     gameState.stats.cosechas++;
-    gameState.farm.plantado = false;
-    gameState.farm.diasCreciendo = 0;
+    
+    listos.forEach(f => { f.plantado = false; f.diasCreciendo = 0; });
+    
     mostrarMensaje(`🌾 Cosechaste ${real} comida!`);
     verificarLogro('agricultor', true);
     verificarCercaniaCampo();
