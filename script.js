@@ -2,6 +2,28 @@ const SUPABASE_URL = 'https://gxnetkaobsydisqaanee.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4bmV0a2FvYnN5ZGlzcWFhbmVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MTYwODAsImV4cCI6MjExMjA5MjA4MH0.OitmJDoz-EURHMXDD_qd1q9VDk0HiisfBWCLXeVnJbo';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// ===== SPRITES TINY TOWN =====
+const sprites = {};
+const SPRITE_SIZE = 16;
+
+function cargarSpritesTinyTown() {
+    for (let i = 0; i <= 131; i++) {
+        const num = String(i).padStart(4, '0');
+        const img = new Image();
+        img.src = `sprites/tiny-town/Tiles/tile_${num}.png`;
+        sprites[`tile_${num}`] = img;
+    }
+    console.log('✅ Sprites Tiny Town cargados');
+}
+
+function dibujarTile(num, x, y, size = TILE) {
+    const nombre = `tile_${String(num).padStart(4, '0')}`;
+    const img = sprites[nombre];
+    if (!img || !img.complete) return false;
+    ctx.drawImage(img, x, y, size, size);
+    return true;
+}
+
 let currentPlayer = null;
 let canvas = null;
 let ctx = null;
@@ -155,6 +177,7 @@ async function entrarJuego() {
     document.getElementById('game-screen').classList.remove('hidden');
     document.getElementById('player-name').textContent = username;
 
+    cargarSpritesTinyTown();
     setTimeout(() => { ajustarCanvas(); renderizarMapa(); }, 100);
     window.addEventListener('resize', () => { ajustarCanvas(); renderizarMapa(); });
 
@@ -506,7 +529,7 @@ canvas?.addEventListener('click', (e) => {
     if (tileX >= 0 && tileX < MAP_SIZE && tileY >= 0 && tileY < MAP_SIZE) atacarEnemigo(tileX, tileY);
 });
 
-// ===== RENDERIZADO =====
+// ===== RENDERIZADO CON SPRITES =====
 function renderizarMapa() {
     if (!ctx || canvas.width === 0) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -529,53 +552,37 @@ function renderizarMapa() {
             if (mapX < 0 || mapX >= MAP_SIZE || mapY < 0 || mapY >= MAP_SIZE) continue;
 
             const terrain = gameState.map[mapY][mapX];
-            ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
-            ctx.fillRect(screenX, screenY, TILE, TILE);
-            ctx.strokeStyle = '#1f3a0f';
-            ctx.lineWidth = 0.5;
-            ctx.strokeRect(screenX, screenY, TILE, TILE);
-
-            if (terrain === TERRAIN.TREE) {
-                ctx.fillStyle = 'rgba(0,0,0,0.3)';
-                ctx.beginPath();
-                ctx.ellipse(screenX + TILE/2 + 2, screenY + TILE*0.75, TILE*0.35, TILE*0.12, 0, 0, Math.PI*2);
-                ctx.fill();
-                ctx.fillStyle = '#4a2a0a';
-                ctx.fillRect(screenX + TILE*0.42, screenY + TILE*0.55, TILE*0.16, TILE*0.4);
-                ctx.fillStyle = '#1a4a0a';
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.5, screenY + TILE*0.35, TILE*0.32, 0, Math.PI*2); ctx.fill();
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.38, screenY + TILE*0.42, TILE*0.24, 0, Math.PI*2); ctx.fill();
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.62, screenY + TILE*0.42, TILE*0.24, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = '#2a6a1a';
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.45, screenY + TILE*0.3, TILE*0.12, 0, Math.PI*2); ctx.fill();
+            
+            // TERRENO CON SPRITES
+            if (terrain === TERRAIN.GRASS) {
+                if (!dibujarTile(0, screenX, screenY, TILE)) {
+                    ctx.fillStyle = ((mapX + mapY) % 7 === 0) ? '#2a4a14' : '#2d5016';
+                    ctx.fillRect(screenX, screenY, TILE, TILE);
+                }
+            } else if (terrain === TERRAIN.TREE) {
+                if (!dibujarTile(4, screenX, screenY, TILE)) {
+                    ctx.fillStyle = '#1a4a0a';
+                    ctx.beginPath();
+                    ctx.arc(screenX + TILE/2, screenY + TILE*0.4, TILE*0.32, 0, Math.PI*2);
+                    ctx.fill();
+                }
             } else if (terrain === TERRAIN.ROCK) {
-                ctx.fillStyle = 'rgba(0,0,0,0.3)';
-                ctx.beginPath();
-                ctx.ellipse(screenX + TILE/2 + 1, screenY + TILE*0.7, TILE*0.3, TILE*0.1, 0, 0, Math.PI*2);
-                ctx.fill();
-                ctx.fillStyle = '#888';
-                ctx.beginPath(); ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.32, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = '#999';
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.35, screenY + TILE*0.45, TILE*0.2, 0, Math.PI*2); ctx.fill();
-                ctx.strokeStyle = '#666';
-                ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.moveTo(screenX + TILE*0.4, screenY + TILE*0.4); ctx.lineTo(screenX + TILE*0.6, screenY + TILE*0.6); ctx.stroke();
-                ctx.fillStyle = '#bbb';
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.42, screenY + TILE*0.42, TILE*0.08, 0, Math.PI*2); ctx.fill();
+                if (!dibujarTile(10, screenX, screenY, TILE)) {
+                    ctx.fillStyle = '#888';
+                    ctx.beginPath();
+                    ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.3, 0, Math.PI*2);
+                    ctx.fill();
+                }
             } else if (terrain === TERRAIN.BUSH) {
-                ctx.fillStyle = 'rgba(0,0,0,0.2)';
-                ctx.beginPath();
-                ctx.ellipse(screenX + TILE/2 + 1, screenY + TILE*0.7, TILE*0.25, TILE*0.08, 0, 0, Math.PI*2);
-                ctx.fill();
-                ctx.fillStyle = '#4a7c23';
-                ctx.beginPath(); ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.28, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = '#6a9c43';
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.42, screenY + TILE*0.45, TILE*0.18, 0, Math.PI*2); ctx.fill();
-                ctx.fillStyle = '#c0392b';
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.55, screenY + TILE*0.55, TILE*0.06, 0, Math.PI*2); ctx.fill();
-                ctx.beginPath(); ctx.arc(screenX + TILE*0.45, screenY + TILE*0.6, TILE*0.05, 0, Math.PI*2); ctx.fill();
+                if (!dibujarTile(6, screenX, screenY, TILE)) {
+                    ctx.fillStyle = '#4a7c23';
+                    ctx.beginPath();
+                    ctx.arc(screenX + TILE/2, screenY + TILE/2, TILE*0.25, 0, Math.PI*2);
+                    ctx.fill();
+                }
             }
 
+            // Edificios (mantener dibujos básicos por ahora)
             const building = gameState.buildings.find(b => b.x === mapX && b.y === mapY);
             if (building) {
                 ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -677,6 +684,7 @@ function renderizarMapa() {
         }
     }
 
+    // Enemigos
     gameState.enemies.forEach(lobo => {
         const sx = (lobo.x - startTileX) * TILE;
         const sy = (lobo.y - startTileY) * TILE;
@@ -698,6 +706,7 @@ function renderizarMapa() {
         ctx.fillRect(sx + 1, sy - 3, (TILE - 2) * (lobo.health / lobo.maxHealth), 3);
     });
 
+    // Jugador
     const playerScreenX = Math.floor(tilesX / 2) * TILE + TILE / 2;
     const playerScreenY = Math.floor(tilesY / 2) * TILE + TILE / 2;
     
@@ -722,6 +731,7 @@ function renderizarMapa() {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(playerScreenX, playerScreenY); ctx.lineTo(playerScreenX + lastDirection.x * TILE, playerScreenY + lastDirection.y * TILE); ctx.stroke();
 
+    // Clima
     if (gameState.weather === 'lluvia') {
         ctx.strokeStyle = 'rgba(100, 150, 255, 0.5)';
         ctx.lineWidth = 1;
@@ -738,6 +748,7 @@ function renderizarMapa() {
         if (Math.random() < 0.03) { ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     }
 
+    // Oscuridad nocturna
     if (esNoche()) {
         const tempCanvas = document.createElement('canvas');
         tempCanvas.width = canvas.width;
