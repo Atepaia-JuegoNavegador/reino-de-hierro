@@ -18,145 +18,104 @@
     </div>
 
     <div id="game-screen" class="hidden">
-        <!-- BARRA SUPERIOR -->
         <header id="top-bar">
-            <div class="bar-section resources">
-                <div class="resource-item">
-                    <div class="icon-box icon-madera"></div>
-                    <span id="res-madera">0</span>
+            <div class="bar-section">
+                <img src="sprites/vida.jpg" class="hud-icon">
+                <div class="bar-container">
+                    <div class="bar-fill bar-vida" id="bar-vida"></div>
                 </div>
-                <div class="resource-item">
-                    <div class="icon-box icon-piedra"></div>
-                    <span id="res-piedra">0</span>
-                </div>
-                <div class="resource-item">
-                    <div class="icon-box icon-trigo"></div>
-                    <span id="res-trigo">0</span>
-                </div>
-                <div class="resource-item">
-                    <div class="icon-box icon-pan"></div>
-                    <span id="res-pan">0</span>
-                </div>
+                <span id="stat-vida">100</span>
             </div>
 
-            <div class="bar-section stats">
-                <div class="stat-item">
-                    <div class="icon-box icon-vida"></div>
-                    <div class="stat-bar">
-                        <div class="stat-fill" id="bar-vida" style="width: 100%"></div>
-                    </div>
-                    <span id="stat-vida">100</span>
+            <div class="bar-section">
+                <img src="sprites/comida.jpg" class="hud-icon">
+                <div class="bar-container">
+                    <div class="bar-fill bar-hambre" id="bar-hambre"></div>
                 </div>
-                <div class="stat-item">
-                    <div class="icon-box icon-hambre"></div>
-                    <div class="stat-bar">
-                        <div class="stat-fill" id="bar-hambre" style="width: 100%"></div>
-                    </div>
-                    <span id="stat-hambre">100</span>
-                </div>
-                <div class="stat-item">
-                    <div class="icon-box icon-energia"></div>
-                    <div class="stat-bar">
-                        <div class="stat-fill" id="bar-energia" style="width: 100%"></div>
-                    </div>
-                    <span id="stat-energia">100</span>
-                </div>
+                <span id="stat-hambre">100</span>
             </div>
 
-            <div class="bar-section time">
+            <div class="bar-section">
+                <img src="sprites/energia.jpg" class="hud-icon">
+                <div class="bar-container">
+                    <div class="bar-fill bar-energia" id="bar-energia"></div>
+                </div>
+                <span id="stat-energia">100</span>
+            </div>
+
+            <div class="bar-section">
                 <span id="dia-info">Día 1</span>
                 <span id="hora-info">08:00</span>
-                <div class="icon-box icon-clima"></div>
+                <img src="sprites/dianoche.jpg" class="hud-icon">
             </div>
 
-            <div class="bar-section player">
+            <div class="bar-section">
                 <span id="colono-nombre">Colono</span>
-                <button class="btn-menu" onclick="abrirMenu()">☰</button>
+                <button class="btn-menu" onclick="toggleConstruir()">
+                    <img src="sprites/construir.jpg" class="hud-icon">
+                </button>
                 <button class="btn-salir" onclick="cerrarSesion()">🚪</button>
             </div>
         </header>
 
-        <!-- MENÚ DE CONSTRUCCIÓN -->
-        <div id="build-menu">
+        <div id="build-menu" class="hidden">
             <h3>🔨 Construir</h3>
             <div class="build-grid">
                 <button class="build-btn" onclick="construir('casa')">
-                    <div class="build-icon">🏠</div>
-                    <div class="build-name">Casa</div>
-                    <div class="build-cost">🪵20 🪨10</div>
+                    <span class="build-emoji">🏠</span>
+                    <span class="build-name">Casa</span>
+                    <span class="build-cost">🪵20 🪨10</span>
                 </button>
                 <button class="build-btn" onclick="construir('almacen')">
-                    <div class="build-icon">🏚️</div>
-                    <div class="build-name">Almacén</div>
-                    <div class="build-cost">🪵15 🪨15</div>
+                    <span class="build-emoji">🏚️</span>
+                    <span class="build-name">Almacén</span>
+                    <span class="build-cost">🪵15 🪨15</span>
                 </button>
                 <button class="build-btn" onclick="construir('herreria')">
-                    <div class="build-icon">⚒️</div>
-                    <div class="build-name">Herrería</div>
-                    <div class="build-cost">🪵25 🪨20</div>
+                    <span class="build-emoji">⚒️</span>
+                    <span class="build-name">Herrería</span>
+                    <span class="build-cost">🪵25 🪨20</span>
                 </button>
                 <button class="build-btn" onclick="construir('torre')">
-                    <div class="build-icon">🗼</div>
-                    <div class="build-name">Torre</div>
-                    <div class="build-cost">🪵30 🪨30</div>
+                    <span class="build-emoji">🗼</span>
+                    <span class="build-name">Torre</span>
+                    <span class="build-cost">🪵30 🪨30</span>
                 </button>
                 <button class="build-btn" onclick="construir('molino')">
-                    <div class="build-icon">🌾</div>
-                    <div class="build-name">Molino</div>
-                    <div class="build-cost">🪵20 🪨15</div>
+                    <span class="build-emoji">🌾</span>
+                    <span class="build-name">Molino</span>
+                    <span class="build-cost">🪵20 🪨15</span>
                 </button>
                 <button class="build-btn" onclick="construir('telar')">
-                    <div class="build-icon">🧵</div>
-                    <div class="build-name">Telar</div>
-                    <div class="build-cost">🪵15 🪨5</div>
+                    <span class="build-emoji">🧵</span>
+                    <span class="build-name">Telar</span>
+                    <span class="build-cost">🪵15 🪨5</span>
                 </button>
                 <button class="build-btn" onclick="construir('refugio')">
-                    <div class="build-icon">⛺</div>
-                    <div class="build-name">Refugio</div>
-                    <div class="build-cost">🪵10 🪨5</div>
+                    <span class="build-emoji">⛺</span>
+                    <span class="build-name">Refugio</span>
+                    <span class="build-cost">🪵10 🪨5</span>
                 </button>
                 <button class="build-btn" onclick="construir('fogata')">
-                    <div class="build-icon">🔥</div>
-                    <div class="build-name">Fogata</div>
-                    <div class="build-cost">🪵5</div>
-                </button>
-                <button class="build-btn" onclick="construir('antorcha')">
-                    <div class="build-icon">🕯️</div>
-                    <div class="build-name">Antorcha</div>
-                    <div class="build-cost">🪵3</div>
-                </button>
-                <button class="build-btn" onclick="construir('huerto')">
-                    <div class="build-icon">🌱</div>
-                    <div class="build-name">Huerto</div>
-                    <div class="build-cost">🪵8 🪨2</div>
+                    <img src="sprites/cfogata.jpg" class="build-icon-img">
+                    <span class="build-name">Fogata</span>
+                    <span class="build-cost">🪵5</span>
                 </button>
             </div>
         </div>
 
-        <!-- MAPA -->
         <main id="game-main">
             <div class="canvas-container">
                 <canvas id="game-canvas"></canvas>
             </div>
         </main>
 
-        <!-- BARRA DE ACCIONES -->
         <div id="action-bar">
-            <button class="action-btn" onclick="accionRecolectar()">
-                <span>🌲</span>
-                <span>Recolectar (E)</span>
-            </button>
-            <button class="action-btn" onclick="accionComer()">
-                <span>🍞</span>
-                <span>Comer</span>
-            </button>
-            <button class="action-btn" onclick="accionDormir()">
-                <span>😴</span>
-                <span>Dormir</span>
-            </button>
+            <button class="action-btn" onclick="accionRecolectar()">🌲 Recolectar (E)</button>
+            <button class="action-btn" onclick="accionComer()">🍞 Comer</button>
+            <button class="action-btn" onclick="accionDormir()">😴 Dormir</button>
         </div>
 
-        <!-- LOG -->
         <div id="log-panel">
             <div id="log-content"></div>
         </div>
