@@ -4,23 +4,52 @@ const MAP_SIZE = 100;
 const MAX_ENERGY = 100;
 const MAX_HUNGER = 100;
 const MAX_HEALTH = 100;
-const RADIO_RECURSOS = 15; // Recursos en radio de 15 celdas alrededor del jugador
+const RADIO_RECURSOS = 15;
 
 // ===== SPRITES =====
 const sprites = {};
 let spritesCargados = 0;
-const totalSprites = 8;
+const totalSprites = 12;
 
 const spriteFiles = {
     'madera': 'madera.png',
     'piedra': 'piedra.png',
     'trigo': 'trigo.png',
     'man': 'man.png',
+    'fem': 'fem.png',
     'casa': 'casa.png',
     'almacen': 'almacen.png',
     'herreria': 'herreria.png',
-    'torre': 'torre.png'
+    'torre': 'torre.png',
+    'refugio': 'refugio.png',
+    'fogata': 'fogata.png',
+    'molino': 'molino.png'
 };
+
+// Función para quitar fondo blanco de un sprite
+function quitarFondoBlanco(img) {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    
+    for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        // Si el píxel es casi blanco, hacerlo transparente
+        if (r > 230 && g > 230 && b > 230) {
+            data[i + 3] = 0; // Alpha = 0 (transparente)
+        }
+    }
+    
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+}
 
 function cargarSprites() {
     Object.entries(spriteFiles).forEach(([name, file]) => {
@@ -28,6 +57,14 @@ function cargarSprites() {
         img.onload = () => {
             spritesCargados++;
             console.log(`✅ ${name} cargado (${spritesCargados}/${totalSprites})`);
+            
+            // Quitar fondo blanco de los PNG
+            if (file.endsWith('.png')) {
+                sprites[name] = quitarFondoBlanco(img);
+            } else {
+                sprites[name] = img;
+            }
+            
             if (spritesCargados === totalSprites && gameStarted) {
                 renderizarMapa();
             }
@@ -36,13 +73,12 @@ function cargarSprites() {
             console.warn(`⚠️ No se cargó: ${file}`);
         };
         img.src = `sprites/${file}`;
-        sprites[name] = img;
     });
 }
 
 function dibujarSprite(name, x, y, size = TILE) {
     const img = sprites[name];
-    if (!img || !img.complete) {
+    if (!img) {
         ctx.fillStyle = '#555';
         ctx.fillRect(x, y, size, size);
         return false;
@@ -74,7 +110,9 @@ const RECETAS = {
     molino: { nombre: 'Molino', costo: { madera: 20, piedra: 15 } },
     telar: { nombre: 'Telar', costo: { madera: 15, piedra: 5 } },
     refugio: { nombre: 'Refugio', costo: { madera: 10, piedra: 5 } },
-    fogata: { nombre: 'Fogata', costo: { madera: 5, piedra: 0 } }
+    fogata: { nombre: 'Fogata', costo: { madera: 5, piedra: 0 } },
+    antorcha: { nombre: 'Antorcha', costo: { madera: 3, piedra: 0 } },
+    huerto: { nombre: 'Huerto', costo: { madera: 8, piedra: 2 } }
 };
 
 // ===== INICIALIZACIÓN =====
@@ -147,7 +185,6 @@ function inicializarMapa() {
         }
     }
     
-    // MUCHOS recursos alrededor del jugador (radio de 15 celdas)
     const cx = gameState.player.x;
     const cy = gameState.player.y;
     let recursosCercanos = 0;
@@ -157,12 +194,11 @@ function inicializarMapa() {
             const x = cx + dx;
             const y = cy + dy;
             if (x < 0 || x >= MAP_SIZE || y < 0 || y >= MAP_SIZE) continue;
-            if (dx === 0 && dy === 0) continue; // No poner recurso donde está el jugador
+            if (dx === 0 && dy === 0) continue;
             
             const dist = Math.abs(dx) + Math.abs(dy);
             if (dist > RADIO_RECURSOS) continue;
             
-            // 40% de probabilidad de recurso en cada celda cercana
             if (Math.random() < 0.4) {
                 const rand = Math.random();
                 if (rand < 0.45) {
@@ -228,7 +264,6 @@ function renderizarMapa() {
     const startX = gameState.player.x - Math.floor(tilesX / 2);
     const startY = gameState.player.y - Math.floor(tilesY / 2);
     
-    // Dibujar césped verde llano + recursos
     for (let y = 0; y < tilesY; y++) {
         for (let x = 0; x < tilesX; x++) {
             const mapX = startX + x;
@@ -240,12 +275,10 @@ function renderizarMapa() {
             
             const tile = gameState.mapa[mapY][mapX];
             
-            // Césped verde llano con variación sutil
             const shade = ((mapX + mapY) % 3 === 0) ? '#3a6b1e' : '#4a7c23';
             ctx.fillStyle = shade;
             ctx.fillRect(screenX, screenY, TILE, TILE);
             
-            // Dibujar recurso si hay
             if (tile.tipo === 'madera') {
                 dibujarSprite('madera', screenX, screenY, TILE);
             } else if (tile.tipo === 'piedra') {
@@ -256,7 +289,6 @@ function renderizarMapa() {
         }
     }
     
-    // Dibujar edificios
     gameState.edificios.forEach(ed => {
         const sx = (ed.x - startX) * TILE;
         const sy = (ed.y - startY) * TILE;
@@ -264,12 +296,10 @@ function renderizarMapa() {
         dibujarSprite(ed.tipo, sx, sy, TILE);
     });
     
-    // Dibujar jugador
     const playerSX = Math.floor(tilesX / 2) * TILE;
     const playerSY = Math.floor(tilesY / 2) * TILE;
     dibujarSprite('man', playerSX, playerSY, TILE);
     
-    // Oscuridad nocturna
     if (esNoche()) {
         ctx.fillStyle = 'rgba(0, 0, 30, 0.7)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -387,11 +417,14 @@ function toggleConstruir() {
 
 function construir(tipo) {
     const receta = RECETAS[tipo];
-    if (!receta) return;
+    if (!receta) {
+        log('❌ Receta no encontrada: ' + tipo);
+        return;
+    }
     
     if (gameState.recursos.madera < receta.costo.madera || 
         gameState.recursos.piedra < receta.costo.piedra) {
-        log('❌ Faltan recursos.');
+        log('❌ Faltan recursos para ' + receta.nombre + '.');
         return;
     }
     
@@ -413,10 +446,10 @@ function construir(tipo) {
 }
 
 function actualizarUI() {
-    document.getElementById('res-madera') && (document.getElementById('res-madera').textContent = gameState.recursos.madera);
-    document.getElementById('res-piedra') && (document.getElementById('res-piedra').textContent = gameState.recursos.piedra);
-    document.getElementById('res-trigo') && (document.getElementById('res-trigo').textContent = gameState.recursos.trigo);
-    document.getElementById('res-pan') && (document.getElementById('res-pan').textContent = gameState.recursos.pan);
+    document.getElementById('res-madera').textContent = gameState.recursos.madera;
+    document.getElementById('res-piedra').textContent = gameState.recursos.piedra;
+    document.getElementById('res-trigo').textContent = gameState.recursos.trigo;
+    document.getElementById('res-pan').textContent = gameState.recursos.pan;
     
     document.getElementById('stat-vida').textContent = gameState.player.vida;
     document.getElementById('stat-hambre').textContent = gameState.player.hambre;

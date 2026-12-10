@@ -86,7 +86,7 @@ body {
     position: relative;
 }
 
-/* HUD - fondo gris oscuro */
+/* HUD */
 #top-bar {
     display: flex;
     justify-content: space-between;
@@ -94,7 +94,7 @@ body {
     background: #2a2a2a;
     border-bottom: 2px solid #DAA520;
     padding: 8px 15px;
-    gap: 20px;
+    gap: 15px;
     flex-wrap: wrap;
     z-index: 100;
 }
@@ -105,16 +105,38 @@ body {
     gap: 8px;
 }
 
+/* RECURSOS */
+.recursos {
+    gap: 10px;
+}
+
+.recurso-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #1a1a1a;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #555;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+
+.recurso-icono {
+    font-size: 1.1rem;
+}
+
+/* STATS */
 .hud-icon {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     object-fit: contain;
     border-radius: 4px;
 }
 
 .bar-container {
-    width: 120px;
-    height: 20px;
+    width: 100px;
+    height: 18px;
     background: #1a1a1a;
     border: 2px solid #555;
     border-radius: 10px;
@@ -130,20 +152,22 @@ body {
 .bar-hambre { background: linear-gradient(90deg, #d35400, #e67e22); }
 .bar-energia { background: linear-gradient(90deg, #f39c12, #f1c40f); }
 
-.bar-section span:last-child {
-    font-size: 0.9rem;
+.stats span:last-child {
+    font-size: 0.85rem;
     font-weight: bold;
-    min-width: 30px;
+    min-width: 28px;
 }
 
+/* TIEMPO */
 #dia-info, #hora-info {
     background: #1a1a1a;
-    padding: 6px 12px;
+    padding: 5px 10px;
     border-radius: 6px;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     border: 1px solid #555;
 }
 
+/* JUGADOR */
 .btn-menu, .btn-salir {
     padding: 4px;
     background: transparent;
@@ -159,8 +183,8 @@ body {
 }
 
 .btn-salir {
-    font-size: 1.2rem;
-    padding: 4px 10px;
+    font-size: 1.1rem;
+    padding: 4px 8px;
 }
 
 #colono-nombre {

@@ -19,7 +19,28 @@
 
     <div id="game-screen" class="hidden">
         <header id="top-bar">
-            <div class="bar-section">
+            <!-- RECURSOS -->
+            <div class="bar-section recursos">
+                <div class="recurso-item">
+                    <span class="recurso-icono">🪵</span>
+                    <span id="res-madera">0</span>
+                </div>
+                <div class="recurso-item">
+                    <span class="recurso-icono">🪨</span>
+                    <span id="res-piedra">0</span>
+                </div>
+                <div class="recurso-item">
+                    <span class="recurso-icono">🌾</span>
+                    <span id="res-trigo">0</span>
+                </div>
+                <div class="recurso-item">
+                    <span class="recurso-icono">🍞</span>
+                    <span id="res-pan">0</span>
+                </div>
+            </div>
+
+            <!-- STATS -->
+            <div class="bar-section stats">
                 <img src="sprites/vida.jpg" class="hud-icon">
                 <div class="bar-container">
                     <div class="bar-fill bar-vida" id="bar-vida"></div>
@@ -27,7 +48,7 @@
                 <span id="stat-vida">100</span>
             </div>
 
-            <div class="bar-section">
+            <div class="bar-section stats">
                 <img src="sprites/comida.jpg" class="hud-icon">
                 <div class="bar-container">
                     <div class="bar-fill bar-hambre" id="bar-hambre"></div>
@@ -35,7 +56,7 @@
                 <span id="stat-hambre">100</span>
             </div>
 
-            <div class="bar-section">
+            <div class="bar-section stats">
                 <img src="sprites/energia.jpg" class="hud-icon">
                 <div class="bar-container">
                     <div class="bar-fill bar-energia" id="bar-energia"></div>
@@ -43,13 +64,15 @@
                 <span id="stat-energia">100</span>
             </div>
 
-            <div class="bar-section">
+            <!-- TIEMPO -->
+            <div class="bar-section tiempo">
                 <span id="dia-info">Día 1</span>
                 <span id="hora-info">08:00</span>
                 <img src="sprites/dianoche.jpg" class="hud-icon">
             </div>
 
-            <div class="bar-section">
+            <!-- JUGADOR -->
+            <div class="bar-section jugador">
                 <span id="colono-nombre">Colono</span>
                 <button class="btn-menu" onclick="toggleConstruir()">
                     <img src="sprites/construir.jpg" class="hud-icon">
@@ -100,6 +123,16 @@
                     <img src="sprites/cfogata.jpg" class="build-icon-img">
                     <span class="build-name">Fogata</span>
                     <span class="build-cost">🪵5</span>
+                </button>
+                <button class="build-btn" onclick="construir('antorcha')">
+                    <span class="build-emoji">🕯️</span>
+                    <span class="build-name">Antorcha</span>
+                    <span class="build-cost">🪵3</span>
+                </button>
+                <button class="build-btn" onclick="construir('huerto')">
+                    <span class="build-emoji">🌱</span>
+                    <span class="build-name">Huerto</span>
+                    <span class="build-cost">🪵8 🪨2</span>
                 </button>
             </div>
         </div>
