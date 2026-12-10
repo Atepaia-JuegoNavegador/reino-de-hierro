@@ -7,32 +7,63 @@ const MAX_HEALTH = 100;
 
 // ===== SPRITES =====
 const sprites = {};
-const spriteNames = [
-    'almacen', 'antorcha', 'buey', 'casa', 'fem', 'fogata', 'herreria',
-    'huerto', 'huertocosecha', 'lobo', 'madera', 'man', 'molino', 'piedra',
-    'refugio', 'telar', 'torre', 'trigo', 'suelo1', 'suelo2'
-];
+let spritesCargados = 0;
+const totalSprites = 25;
+
+const spriteFiles = {
+    'almacen': 'almacen.png',
+    'antorcha': 'antorcha.png',
+    'buey': 'buey.png',
+    'casa': 'casa.png',
+    'fem': 'fem.png',
+    'fogata': 'fogata.png',
+    'herreria': 'herreria.png',
+    'huerto': 'huerto.png',
+    'huertocosecha': 'huertocosecha.png',
+    'lobo': 'lobo.png',
+    'madera': 'madera.png',
+    'man': 'man.png',
+    'molino': 'molino.png',
+    'piedra': 'piedra.png',
+    'refugio': 'refugio.png',
+    'telar': 'telar.png',
+    'torre': 'torre.png',
+    'trigo': 'trigo.png',
+    'suelo1': 'suelo1.jpg',
+    'suelo2': 'suelo2.jpg',
+    'iconos1': 'iconos1.png',
+    'iconos2': 'iconos2.png',
+    'hud': 'hud.png',
+    'menu': 'menu.png',
+    'interfaz': 'interfaz.png'
+};
 
 function cargarSprites() {
-    let cargados = 0;
-    spriteNames.forEach(name => {
+    Object.entries(spriteFiles).forEach(([name, file]) => {
         const img = new Image();
         img.onload = () => {
-            cargados++;
-            if (cargados === spriteNames.length) {
-                console.log('✅ Todos los sprites cargados:', cargados);
+            spritesCargados++;
+            console.log(`✅ ${name} cargado (${spritesCargados}/${totalSprites})`);
+            if (spritesCargados === totalSprites) {
+                console.log('🎉 Todos los sprites cargados');
                 if (gameStarted) renderizarMapa();
             }
         };
-        img.onerror = () => console.warn('⚠️ No se cargó:', name);
-        img.src = `sprites/${name}.png`;
+        img.onerror = () => {
+            console.warn(`⚠️ No se cargó: ${file}`);
+        };
+        img.src = `sprites/${file}`;
         sprites[name] = img;
     });
 }
 
 function dibujarSprite(name, x, y, size = TILE) {
     const img = sprites[name];
-    if (!img || !img.complete) return false;
+    if (!img || !img.complete) {
+        ctx.fillStyle = '#555';
+        ctx.fillRect(x, y, size, size);
+        return false;
+    }
     ctx.drawImage(img, x, y, size, size);
     return true;
 }
@@ -79,7 +110,56 @@ window.addEventListener('DOMContentLoaded', () => {
     if (saved) {
         document.getElementById('username').value = saved;
     }
+    
+    // Cortar iconos de spritesheets
+    setTimeout(cortarIconos, 500);
 });
+
+function cortarIconos() {
+    // Iconos de recursos (iconos2.png): 7 iconos en fila
+    if (sprites.iconos2) {
+        const img = sprites.iconos2;
+        const iconWidth = img.width / 7;
+        for (let i = 0; i < 7; i++) {
+            const canvas = document.createElement('canvas');
+            canvas.width = iconWidth;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, i * iconWidth, 0, iconWidth, img.height, 0, 0, iconWidth, img.height);
+            sprites[`recurso_${i}`] = canvas;
+        }
+    }
+    
+    // Iconos de stats (hud.png): 7 iconos en fila
+    if (sprites.hud) {
+        const img = sprites.hud;
+        const iconWidth = img.width / 7;
+        for (let i = 0; i < 7; i++) {
+            const canvas = document.createElement('canvas');
+            canvas.width = iconWidth;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, i * iconWidth, 0, iconWidth, img.height, 0, 0, iconWidth, img.height);
+            sprites[`stat_${i}`] = canvas;
+        }
+    }
+    
+    // Iconos de herramientas (iconos1.png): 7 iconos en fila
+    if (sprites.iconos1) {
+        const img = sprites.iconos1;
+        const iconWidth = img.width / 7;
+        for (let i = 0; i < 7; i++) {
+            const canvas = document.createElement('canvas');
+            canvas.width = iconWidth;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, i * iconWidth, 0, iconWidth, img.height, 0, 0, iconWidth, img.height);
+            sprites[`herramienta_${i}`] = canvas;
+        }
+    }
+    
+    console.log('✅ Iconos cortados');
+}
 
 function ajustarCanvas() {
     const container = document.querySelector('.canvas-container');
@@ -100,7 +180,6 @@ async function iniciarJuego() {
     
     msg.textContent = 'Cargando...';
     
-    // Cargar datos locales
     const saved = localStorage.getItem('supervivencia_' + username);
     if (saved) {
         try {
@@ -140,7 +219,6 @@ function inicializarMapa() {
         }
     }
     
-    // Agregar recursos aleatorios
     for (let i = 0; i < 200; i++) {
         const x = Math.floor(Math.random() * MAP_SIZE);
         const y = Math.floor(Math.random() * MAP_SIZE);
@@ -161,7 +239,6 @@ function iniciarLoops() {
     timeLoop = setInterval(tickTiempo, 1000);
 }
 
-// ===== TIEMPO =====
 function tickTiempo() {
     gameState.tiempo.minuto += 10;
     if (gameState.tiempo.minuto >= 60) {
@@ -174,7 +251,6 @@ function tickTiempo() {
         }
     }
     
-    // Hambre y energía
     if (gameState.tiempo.minuto === 0) {
         gameState.player.hambre = Math.max(0, gameState.player.hambre - 1);
         if (esNoche()) {
@@ -184,7 +260,6 @@ function tickTiempo() {
         }
     }
     
-    // Lobos de noche
     if (esNoche() && Math.random() < 0.1 && gameState.enemigos.length < 5) {
         spawnLobo();
     }
@@ -201,7 +276,6 @@ function esNoche() {
     return gameState.tiempo.hora >= 20 || gameState.tiempo.hora < 6;
 }
 
-// ===== RENDERIZADO =====
 function renderizarMapa() {
     if (!ctx || canvas.width === 0) return;
     
@@ -212,7 +286,6 @@ function renderizarMapa() {
     const startX = gameState.player.x - Math.floor(tilesX / 2);
     const startY = gameState.player.y - Math.floor(tilesY / 2);
     
-    // Dibujar mapa
     for (let y = 0; y < tilesY; y++) {
         for (let x = 0; x < tilesX; x++) {
             const mapX = startX + x;
@@ -227,7 +300,6 @@ function renderizarMapa() {
         }
     }
     
-    // Dibujar edificios
     gameState.edificios.forEach(ed => {
         const sx = (ed.x - startX) * TILE;
         const sy = (ed.y - startY) * TILE;
@@ -235,7 +307,6 @@ function renderizarMapa() {
         dibujarSprite(ed.tipo, sx, sy, TILE);
     });
     
-    // Dibujar enemigos
     gameState.enemigos.forEach(enemigo => {
         const sx = (enemigo.x - startX) * TILE;
         const sy = (enemigo.y - startY) * TILE;
@@ -243,17 +314,14 @@ function renderizarMapa() {
         dibujarSprite('lobo', sx, sy, TILE);
     });
     
-    // Dibujar jugador
     const playerSX = Math.floor(tilesX / 2) * TILE;
     const playerSY = Math.floor(tilesY / 2) * TILE;
     dibujarSprite(gameState.player.sexo, playerSX, playerSY, TILE);
     
-    // Oscuridad nocturna
     if (esNoche()) {
         ctx.fillStyle = 'rgba(0, 0, 30, 0.7)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
-        // Luz del jugador
         const grad = ctx.createRadialGradient(
             playerSX + TILE/2, playerSY + TILE/2, 0,
             playerSX + TILE/2, playerSY + TILE/2, TILE * 3
@@ -265,7 +333,6 @@ function renderizarMapa() {
     }
 }
 
-// ===== CONTROLES =====
 document.addEventListener('keydown', (e) => {
     if (!gameStarted) return;
     
@@ -287,7 +354,6 @@ document.addEventListener('keydown', (e) => {
     
     if (newX < 0 || newX >= MAP_SIZE || newY < 0 || newY >= MAP_SIZE) return;
     
-    // Verificar si hay edificio
     const ed = gameState.edificios.find(b => b.x === newX && b.y === newY);
     if (ed) return;
     
@@ -296,7 +362,6 @@ document.addEventListener('keydown', (e) => {
     gameState.player.energia = Math.max(0, gameState.player.energia - 1);
 });
 
-// ===== ACCIONES =====
 function accionRecolectar() {
     const x = gameState.player.x;
     const y = gameState.player.y;
@@ -364,38 +429,6 @@ function accionDormir() {
     guardarJuego();
 }
 
-// ===== CONSTRUCCIÓN =====
-function abrirConstruccion() {
-    const panel = document.getElementById('panel-construccion');
-    const lista = document.getElementById('lista-construccion');
-    lista.innerHTML = '';
-    
-    for (const [key, receta] of Object.entries(RECETAS)) {
-        const puede = gameState.recursos.madera >= receta.costo.madera && 
-                      gameState.recursos.piedra >= receta.costo.piedra;
-        
-        const div = document.createElement('div');
-        div.className = 'item-construccion' + (puede ? '' : ' disabled');
-        div.innerHTML = `
-            <div class="item-nombre">${receta.nombre}</div>
-            <div class="item-costo">🪵${receta.costo.madera} 🪨${receta.costo.piedra}</div>
-            <div class="item-efecto">${receta.efecto}</div>
-        `;
-        
-        if (puede) {
-            div.onclick = () => construir(key);
-        }
-        
-        lista.appendChild(div);
-    }
-    
-    panel.classList.remove('hidden');
-}
-
-function cerrarConstruccion() {
-    document.getElementById('panel-construccion').classList.add('hidden');
-}
-
 function construir(tipo) {
     const receta = RECETAS[tipo];
     if (!receta) return;
@@ -420,7 +453,6 @@ function construir(tipo) {
     
     log('✅ ' + receta.nombre + ' construido.');
     actualizarUI();
-    cerrarConstruccion();
     guardarJuego();
 }
 
@@ -428,7 +460,6 @@ function abrirMenu() {
     log('☰ Menú principal (en desarrollo)');
 }
 
-// ===== ENEMIGOS =====
 function spawnLobo() {
     let x, y, intentos = 0;
     do {
@@ -443,15 +474,20 @@ function spawnLobo() {
     }
 }
 
-// ===== UI =====
 function actualizarUI() {
     document.getElementById('res-madera').textContent = gameState.recursos.madera;
     document.getElementById('res-piedra').textContent = gameState.recursos.piedra;
     document.getElementById('res-trigo').textContent = gameState.recursos.trigo;
     document.getElementById('res-pan').textContent = gameState.recursos.pan;
+    
     document.getElementById('stat-vida').textContent = gameState.player.vida;
-    document.getElementById('stat-energia').textContent = gameState.player.energia;
     document.getElementById('stat-hambre').textContent = gameState.player.hambre;
+    document.getElementById('stat-energia').textContent = gameState.player.energia;
+    
+    document.getElementById('bar-vida').style.width = gameState.player.vida + '%';
+    document.getElementById('bar-hambre').style.width = gameState.player.hambre + '%';
+    document.getElementById('bar-energia').style.width = gameState.player.energia + '%';
+    
     document.getElementById('dia-info').textContent = 'Día ' + gameState.tiempo.dia;
     document.getElementById('hora-info').textContent = 
         String(gameState.tiempo.hora).padStart(2, '0') + ':' + 
