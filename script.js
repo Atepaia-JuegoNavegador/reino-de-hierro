@@ -32,11 +32,11 @@ const spriteFiles = {
     'trigo': 'trigo.png',
     'suelo1': 'suelo1.jpg',
     'suelo2': 'suelo2.jpg',
-    'iconos1': 'iconos1.png',
-    'iconos2': 'iconos2.png',
-    'hud': 'hud.png',
-    'menu': 'menu.png',
-    'interfaz': 'interfaz.png'
+    'iconos1': 'iconos1.jpg',
+    'iconos2': 'iconos2.jpg',
+    'hud': 'hud.jpg',
+    'menu': 'menu.jpg',
+    'interfaz': 'interfaz.jpg'
 };
 
 function cargarSprites() {
@@ -44,20 +44,16 @@ function cargarSprites() {
         const img = new Image();
         img.onload = () => {
             spritesCargados++;
-            console.log(`✅ ${name} cargado (${spritesCargados}/${totalSprites})`);
+            console.log(`✅ ${name} cargado (${spritesCargados}/${totalSprites}) - ${img.width}x${img.height}`);
             
-            // Si es tileset (suelo1 o suelo2), cortar en tiles
+            // Cortar tilesets (suelo1 y suelo2 son 4x4)
             if (name === 'suelo1' || name === 'suelo2') {
                 cortarTileset(name, img);
             }
             
-            // Si es spritesheet de iconos, cortar en iconos
-            if (name === 'iconos1' || name === 'iconos2' || name === 'hud' || name === 'menu') {
-                cortarSpritesheet(name, img);
-            }
-            
             if (spritesCargados === totalSprites) {
                 console.log('🎉 Todos los sprites cargados');
+                console.log('Tilesets:', Object.keys(tilesets));
                 if (gameStarted) renderizarMapa();
             }
         };
@@ -70,11 +66,10 @@ function cargarSprites() {
 }
 
 function cortarTileset(name, img) {
-    // Los tilesets son 4x4 (16 tiles)
     const cols = 4;
     const rows = 4;
-    const tileWidth = img.width / cols;
-    const tileHeight = img.height / rows;
+    const tileWidth = Math.floor(img.width / cols);
+    const tileHeight = Math.floor(img.height / rows);
     
     tilesets[name] = [];
     
@@ -89,27 +84,7 @@ function cortarTileset(name, img) {
         }
     }
     
-    console.log(`✅ Tileset ${name} cortado en ${tilesets[name].length} tiles`);
-}
-
-function cortarSpritesheet(name, img) {
-    // Los spritesheets tienen 7 iconos en fila horizontal
-    const cols = 7;
-    const iconWidth = img.width / cols;
-    const iconHeight = img.height;
-    
-    sprites[`${name}_icons`] = [];
-    
-    for (let i = 0; i < cols; i++) {
-        const canvas = document.createElement('canvas');
-        canvas.width = iconWidth;
-        canvas.height = iconHeight;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, i * iconWidth, 0, iconWidth, iconHeight, 0, 0, iconWidth, iconHeight);
-        sprites[`${name}_icons`].push(canvas);
-    }
-    
-    console.log(`✅ Spritesheet ${name} cortado en ${sprites[`${name}_icons`].length} iconos`);
+    console.log(`✅ Tileset ${name}: ${tilesets[name].length} tiles de ${tileWidth}x${tileHeight}`);
 }
 
 function dibujarSprite(name, x, y, size = TILE) {
@@ -126,23 +101,13 @@ function dibujarSprite(name, x, y, size = TILE) {
 function dibujarTileAleatorio(tilesetName, x, y, size = TILE) {
     const tiles = tilesets[tilesetName];
     if (!tiles || tiles.length === 0) {
-        ctx.fillStyle = '#555';
+        ctx.fillStyle = '#2d5016';
         ctx.fillRect(x, y, size, size);
         return false;
     }
     const tileIndex = Math.floor(Math.random() * tiles.length);
     const tile = tiles[tileIndex];
     ctx.drawImage(tile, x, y, size, size);
-    return true;
-}
-
-function dibujarIcono(spritesheetName, iconIndex, x, y, size = 32) {
-    const icons = sprites[`${spritesheetName}_icons`];
-    if (!icons || !icons[iconIndex]) {
-        return false;
-    }
-    const icon = icons[iconIndex];
-    ctx.drawImage(icon, x, y, size, size);
     return true;
 }
 
@@ -166,16 +131,16 @@ const gameState = {
 
 // ===== RECETAS =====
 const RECETAS = {
-    casa: { nombre: 'Casa', costo: { madera: 20, piedra: 10 }, efecto: 'Refugio básico' },
-    almacen: { nombre: 'Almacén', costo: { madera: 15, piedra: 15 }, efecto: '+50 capacidad' },
-    herreria: { nombre: 'Herrería', costo: { madera: 25, piedra: 20 }, efecto: 'Fabricar herramientas' },
-    torre: { nombre: 'Torre', costo: { madera: 30, piedra: 30 }, efecto: 'Defensa contra lobos' },
-    molino: { nombre: 'Molino', costo: { madera: 20, piedra: 15 }, efecto: 'Procesar trigo en pan' },
-    telar: { nombre: 'Telar', costo: { madera: 15, piedra: 5 }, efecto: 'Procesar algodón' },
-    refugio: { nombre: 'Refugio', costo: { madera: 10, piedra: 5 }, efecto: 'Dormir y recuperar energía' },
-    fogata: { nombre: 'Fogata', costo: { madera: 5, piedra: 0 }, efecto: 'Cocinar y calor' },
-    antorcha: { nombre: 'Antorcha', costo: { madera: 3, piedra: 0 }, efecto: 'Iluminar de noche' },
-    huerto: { nombre: 'Huerto', costo: { madera: 8, piedra: 2 }, efecto: 'Cultivar trigo' }
+    casa: { nombre: 'Casa', costo: { madera: 20, piedra: 10 } },
+    almacen: { nombre: 'Almacén', costo: { madera: 15, piedra: 15 } },
+    herreria: { nombre: 'Herrería', costo: { madera: 25, piedra: 20 } },
+    torre: { nombre: 'Torre', costo: { madera: 30, piedra: 30 } },
+    molino: { nombre: 'Molino', costo: { madera: 20, piedra: 15 } },
+    telar: { nombre: 'Telar', costo: { madera: 15, piedra: 5 } },
+    refugio: { nombre: 'Refugio', costo: { madera: 10, piedra: 5 } },
+    fogata: { nombre: 'Fogata', costo: { madera: 5, piedra: 0 } },
+    antorcha: { nombre: 'Antorcha', costo: { madera: 3, piedra: 0 } },
+    huerto: { nombre: 'Huerto', costo: { madera: 8, piedra: 2 } }
 };
 
 // ===== INICIALIZACIÓN =====
@@ -198,7 +163,7 @@ function ajustarCanvas() {
     canvas.height = rect.height;
 }
 
-async function iniciarJuego() {
+function iniciarJuego() {
     const username = document.getElementById('username').value.trim();
     const msg = document.getElementById('login-msg');
     
@@ -244,13 +209,11 @@ function inicializarMapa() {
     for (let y = 0; y < MAP_SIZE; y++) {
         gameState.mapa[y] = [];
         for (let x = 0; x < MAP_SIZE; x++) {
-            // Alternar entre suelo1 y suelo2 aleatoriamente
             const tileset = Math.random() < 0.5 ? 'suelo1' : 'suelo2';
             gameState.mapa[y][x] = { tipo: 'suelo', tileset: tileset };
         }
     }
     
-    // Agregar recursos aleatorios
     for (let i = 0; i < 200; i++) {
         const x = Math.floor(Math.random() * MAP_SIZE);
         const y = Math.floor(Math.random() * MAP_SIZE);
@@ -318,7 +281,6 @@ function renderizarMapa() {
     const startX = gameState.player.x - Math.floor(tilesX / 2);
     const startY = gameState.player.y - Math.floor(tilesY / 2);
     
-    // Dibujar mapa
     for (let y = 0; y < tilesY; y++) {
         for (let x = 0; x < tilesX; x++) {
             const mapX = startX + x;
@@ -331,22 +293,20 @@ function renderizarMapa() {
             const tile = gameState.mapa[mapY][mapX];
             
             if (tile.tipo === 'suelo') {
-                // Dibujar tile aleatorio del tileset
                 dibujarTileAleatorio(tile.tileset, screenX, screenY, TILE);
             } else if (tile.tipo === 'madera') {
-                dibujarSprite('suelo1', screenX, screenY, TILE); // Fondo
-                dibujarSprite('madera', screenX, screenY, TILE); // Recurso encima
+                dibujarTileAleatorio('suelo1', screenX, screenY, TILE);
+                dibujarSprite('madera', screenX, screenY, TILE);
             } else if (tile.tipo === 'piedra') {
-                dibujarSprite('suelo1', screenX, screenY, TILE);
+                dibujarTileAleatorio('suelo1', screenX, screenY, TILE);
                 dibujarSprite('piedra', screenX, screenY, TILE);
             } else if (tile.tipo === 'trigo') {
-                dibujarSprite('suelo1', screenX, screenY, TILE);
+                dibujarTileAleatorio('suelo1', screenX, screenY, TILE);
                 dibujarSprite('trigo', screenX, screenY, TILE);
             }
         }
     }
     
-    // Dibujar edificios
     gameState.edificios.forEach(ed => {
         const sx = (ed.x - startX) * TILE;
         const sy = (ed.y - startY) * TILE;
@@ -354,7 +314,6 @@ function renderizarMapa() {
         dibujarSprite(ed.tipo, sx, sy, TILE);
     });
     
-    // Dibujar enemigos
     gameState.enemigos.forEach(enemigo => {
         const sx = (enemigo.x - startX) * TILE;
         const sy = (enemigo.y - startY) * TILE;
@@ -362,12 +321,10 @@ function renderizarMapa() {
         dibujarSprite('lobo', sx, sy, TILE);
     });
     
-    // Dibujar jugador
     const playerSX = Math.floor(tilesX / 2) * TILE;
     const playerSY = Math.floor(tilesY / 2) * TILE;
     dibujarSprite(gameState.player.sexo, playerSX, playerSY, TILE);
     
-    // Oscuridad nocturna
     if (esNoche()) {
         ctx.fillStyle = 'rgba(0, 0, 30, 0.7)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);

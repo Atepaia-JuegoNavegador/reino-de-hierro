@@ -12,9 +12,7 @@ body {
     overflow: hidden;
 }
 
-.hidden {
-    display: none !important;
-}
+.hidden { display: none !important; }
 
 /* LOGIN */
 #login-screen {
@@ -71,9 +69,7 @@ body {
     border-radius: 4px;
 }
 
-.login-box button:hover {
-    background: #FFD700;
-}
+.login-box button:hover { background: #FFD700; }
 
 #login-msg {
     margin-top: 10px;
@@ -109,6 +105,27 @@ body {
     align-items: center;
 }
 
+/* ICON BOXES (usan background-position para cortar spritesheets) */
+.icon-box {
+    width: 28px;
+    height: 28px;
+    background-size: auto 100%;
+    background-repeat: no-repeat;
+    display: inline-block;
+}
+
+/* Iconos de recursos (iconos2.jpg tiene 7 iconos en fila) */
+.icon-madera { background-image: url('sprites/iconos2.jpg'); background-position: 0 0; }
+.icon-piedra { background-image: url('sprites/iconos2.jpg'); background-position: -100px 0; }
+.icon-trigo { background-image: url('sprites/iconos2.jpg'); background-position: -200px 0; }
+.icon-pan { background-image: url('sprites/iconos2.jpg'); background-position: -600px 0; }
+
+/* Iconos de stats (hud.jpg tiene 7 iconos en fila) */
+.icon-vida { background-image: url('sprites/hud.jpg'); background-position: 0 0; }
+.icon-hambre { background-image: url('sprites/hud.jpg'); background-position: -100px 0; }
+.icon-energia { background-image: url('sprites/hud.jpg'); background-position: -400px 0; }
+.icon-clima { background-image: url('sprites/hud.jpg'); background-position: -500px 0; }
+
 /* RECURSOS */
 .resource-item {
     display: flex;
@@ -121,23 +138,11 @@ body {
     font-weight: bold;
 }
 
-.icon-resource {
-    width: 28px;
-    height: 28px;
-    object-fit: contain;
-}
-
 /* STATS CON BARRAS */
 .stat-item {
     display: flex;
     align-items: center;
     gap: 8px;
-}
-
-.icon-stat {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
 }
 
 .stat-bar {
@@ -147,7 +152,6 @@ body {
     border: 2px solid #555;
     border-radius: 10px;
     overflow: hidden;
-    position: relative;
 }
 
 .stat-fill {
@@ -155,17 +159,9 @@ body {
     transition: width 0.3s ease;
 }
 
-#bar-vida {
-    background: linear-gradient(90deg, #c0392b, #e74c3c);
-}
-
-#bar-hambre {
-    background: linear-gradient(90deg, #d35400, #e67e22);
-}
-
-#bar-energia {
-    background: linear-gradient(90deg, #f39c12, #f1c40f);
-}
+#bar-vida { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+#bar-hambre { background: linear-gradient(90deg, #d35400, #e67e22); }
+#bar-energia { background: linear-gradient(90deg, #f39c12, #f1c40f); }
 
 .stat-item span:last-child {
     font-size: 0.9rem;
@@ -174,12 +170,6 @@ body {
 }
 
 /* TIEMPO */
-.icon-clima {
-    width: 28px;
-    height: 28px;
-    object-fit: contain;
-}
-
 #dia-info, #hora-info {
     background: rgba(255, 255, 255, 0.1);
     padding: 6px 12px;
@@ -189,23 +179,18 @@ body {
 
 /* BOTONES */
 .btn-menu, .btn-salir {
-    padding: 6px;
+    padding: 6px 12px;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 6px;
     cursor: pointer;
-    transition: all 0.2s;
+    color: #fff;
+    font-size: 1rem;
 }
 
 .btn-menu:hover, .btn-salir:hover {
     background: rgba(255, 255, 255, 0.2);
     border-color: #DAA520;
-}
-
-.btn-icon {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
 }
 
 #colono-nombre {
@@ -261,20 +246,9 @@ body {
     transform: translateY(-2px);
 }
 
-.build-icon {
-    font-size: 1.5rem;
-}
-
-.build-name {
-    font-size: 0.75rem;
-    color: #555;
-    font-weight: bold;
-}
-
-.build-cost {
-    font-size: 0.65rem;
-    color: #888;
-}
+.build-icon { font-size: 1.5rem; }
+.build-name { font-size: 0.75rem; color: #555; font-weight: bold; }
+.build-cost { font-size: 0.65rem; color: #888; }
 
 /* MAPA */
 #game-main {
@@ -294,7 +268,6 @@ body {
     display: block;
     width: 100%;
     height: 100%;
-    image-rendering: pixelated;
 }
 
 /* BARRA DE ACCIONES */
@@ -323,18 +296,11 @@ body {
     border-radius: 6px;
     cursor: pointer;
     font-size: 0.9rem;
-    transition: all 0.2s;
 }
 
 .action-btn:hover {
     background: rgba(255, 255, 255, 0.2);
     border-color: #DAA520;
-}
-
-.action-icon {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
 }
 
 /* LOG */
@@ -362,61 +328,19 @@ body {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.log-entry:last-child {
-    border-bottom: none;
-}
+.log-entry:last-child { border-bottom: none; }
+.log-entry.logro { color: #ffd700; font-weight: bold; }
+.log-entry.recurso { color: #90EE90; }
+.log-entry.combate { color: #ff6b6b; }
+.log-entry.sistema { color: #87CEEB; }
 
-.log-entry.logro {
-    color: #ffd700;
-    font-weight: bold;
-}
+#log-content::-webkit-scrollbar { width: 6px; }
+#log-content::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); }
+#log-content::-webkit-scrollbar-thumb { background: #DAA520; border-radius: 3px; }
 
-.log-entry.recurso {
-    color: #90EE90;
-}
-
-.log-entry.combate {
-    color: #ff6b6b;
-}
-
-.log-entry.sistema {
-    color: #87CEEB;
-}
-
-/* SCROLLBAR */
-#log-content::-webkit-scrollbar {
-    width: 6px;
-}
-
-#log-content::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.3);
-}
-
-#log-content::-webkit-scrollbar-thumb {
-    background: #DAA520;
-    border-radius: 3px;
-}
-
-/* RESPONSIVE */
 @media (max-width: 768px) {
-    #build-menu {
-        top: auto;
-        bottom: 80px;
-        right: 10px;
-        max-width: 200px;
-    }
-    
-    .build-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    #action-bar {
-        flex-wrap: wrap;
-        justify-content: center;
-    }
-    
-    #log-panel {
-        width: 250px;
-        max-height: 100px;
-    }
+    #build-menu { top: auto; bottom: 80px; right: 10px; max-width: 200px; }
+    .build-grid { grid-template-columns: 1fr; }
+    #action-bar { flex-wrap: wrap; justify-content: center; }
+    #log-panel { width: 250px; max-height: 100px; }
 }

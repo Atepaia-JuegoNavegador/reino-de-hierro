@@ -18,44 +18,44 @@
     </div>
 
     <div id="game-screen" class="hidden">
-        <!-- BARRA SUPERIOR CON HUD -->
+        <!-- BARRA SUPERIOR -->
         <header id="top-bar">
             <div class="bar-section resources">
                 <div class="resource-item">
-                    <img src="sprites/iconos2.png" class="icon-resource" data-index="0">
+                    <div class="icon-box icon-madera"></div>
                     <span id="res-madera">0</span>
                 </div>
                 <div class="resource-item">
-                    <img src="sprites/iconos2.png" class="icon-resource" data-index="1">
+                    <div class="icon-box icon-piedra"></div>
                     <span id="res-piedra">0</span>
                 </div>
                 <div class="resource-item">
-                    <img src="sprites/iconos2.png" class="icon-resource" data-index="2">
+                    <div class="icon-box icon-trigo"></div>
                     <span id="res-trigo">0</span>
                 </div>
                 <div class="resource-item">
-                    <img src="sprites/iconos2.png" class="icon-resource" data-index="6">
+                    <div class="icon-box icon-pan"></div>
                     <span id="res-pan">0</span>
                 </div>
             </div>
 
             <div class="bar-section stats">
                 <div class="stat-item">
-                    <img src="sprites/hud.png" class="icon-stat" data-index="0">
+                    <div class="icon-box icon-vida"></div>
                     <div class="stat-bar">
                         <div class="stat-fill" id="bar-vida" style="width: 100%"></div>
                     </div>
                     <span id="stat-vida">100</span>
                 </div>
                 <div class="stat-item">
-                    <img src="sprites/hud.png" class="icon-stat" data-index="1">
+                    <div class="icon-box icon-hambre"></div>
                     <div class="stat-bar">
                         <div class="stat-fill" id="bar-hambre" style="width: 100%"></div>
                     </div>
                     <span id="stat-hambre">100</span>
                 </div>
                 <div class="stat-item">
-                    <img src="sprites/hud.png" class="icon-stat" data-index="4">
+                    <div class="icon-box icon-energia"></div>
                     <div class="stat-bar">
                         <div class="stat-fill" id="bar-energia" style="width: 100%"></div>
                     </div>
@@ -66,17 +66,13 @@
             <div class="bar-section time">
                 <span id="dia-info">Día 1</span>
                 <span id="hora-info">08:00</span>
-                <img src="sprites/hud.png" class="icon-clima" data-index="5">
+                <div class="icon-box icon-clima"></div>
             </div>
 
             <div class="bar-section player">
                 <span id="colono-nombre">Colono</span>
-                <button class="btn-menu" onclick="abrirMenu()">
-                    <img src="sprites/menu.png" class="btn-icon" data-index="2">
-                </button>
-                <button class="btn-salir" onclick="cerrarSesion()">
-                    <img src="sprites/menu.png" class="btn-icon" data-index="3">
-                </button>
+                <button class="btn-menu" onclick="abrirMenu()">☰</button>
+                <button class="btn-salir" onclick="cerrarSesion()">🚪</button>
             </div>
         </header>
 
@@ -84,52 +80,52 @@
         <div id="build-menu">
             <h3>🔨 Construir</h3>
             <div class="build-grid">
-                <button class="build-btn" onclick="construir('casa')" title="Casa">
+                <button class="build-btn" onclick="construir('casa')">
                     <div class="build-icon">🏠</div>
                     <div class="build-name">Casa</div>
                     <div class="build-cost">🪵20 🪨10</div>
                 </button>
-                <button class="build-btn" onclick="construir('almacen')" title="Almacén">
+                <button class="build-btn" onclick="construir('almacen')">
                     <div class="build-icon">🏚️</div>
                     <div class="build-name">Almacén</div>
                     <div class="build-cost">🪵15 🪨15</div>
                 </button>
-                <button class="build-btn" onclick="construir('herreria')" title="Herrería">
+                <button class="build-btn" onclick="construir('herreria')">
                     <div class="build-icon">⚒️</div>
                     <div class="build-name">Herrería</div>
                     <div class="build-cost">🪵25 🪨20</div>
                 </button>
-                <button class="build-btn" onclick="construir('torre')" title="Torre">
+                <button class="build-btn" onclick="construir('torre')">
                     <div class="build-icon">🗼</div>
                     <div class="build-name">Torre</div>
                     <div class="build-cost">🪵30 🪨30</div>
                 </button>
-                <button class="build-btn" onclick="construir('molino')" title="Molino">
+                <button class="build-btn" onclick="construir('molino')">
                     <div class="build-icon">🌾</div>
                     <div class="build-name">Molino</div>
                     <div class="build-cost">🪵20 🪨15</div>
                 </button>
-                <button class="build-btn" onclick="construir('telar')" title="Telar">
+                <button class="build-btn" onclick="construir('telar')">
                     <div class="build-icon">🧵</div>
                     <div class="build-name">Telar</div>
                     <div class="build-cost">🪵15 🪨5</div>
                 </button>
-                <button class="build-btn" onclick="construir('refugio')" title="Refugio">
+                <button class="build-btn" onclick="construir('refugio')">
                     <div class="build-icon">⛺</div>
                     <div class="build-name">Refugio</div>
                     <div class="build-cost">🪵10 🪨5</div>
                 </button>
-                <button class="build-btn" onclick="construir('fogata')" title="Fogata">
+                <button class="build-btn" onclick="construir('fogata')">
                     <div class="build-icon">🔥</div>
                     <div class="build-name">Fogata</div>
                     <div class="build-cost">🪵5</div>
                 </button>
-                <button class="build-btn" onclick="construir('antorcha')" title="Antorcha">
+                <button class="build-btn" onclick="construir('antorcha')">
                     <div class="build-icon">🕯️</div>
                     <div class="build-name">Antorcha</div>
                     <div class="build-cost">🪵3</div>
                 </button>
-                <button class="build-btn" onclick="construir('huerto')" title="Huerto">
+                <button class="build-btn" onclick="construir('huerto')">
                     <div class="build-icon">🌱</div>
                     <div class="build-name">Huerto</div>
                     <div class="build-cost">🪵8 🪨2</div>
@@ -147,15 +143,15 @@
         <!-- BARRA DE ACCIONES -->
         <div id="action-bar">
             <button class="action-btn" onclick="accionRecolectar()">
-                <img src="sprites/iconos1.png" class="action-icon" data-index="2">
+                <span>🌲</span>
                 <span>Recolectar (E)</span>
             </button>
             <button class="action-btn" onclick="accionComer()">
-                <img src="sprites/iconos2.png" class="action-icon" data-index="6">
+                <span>🍞</span>
                 <span>Comer</span>
             </button>
             <button class="action-btn" onclick="accionDormir()">
-                <img src="sprites/hud.png" class="action-icon" data-index="5">
+                <span>😴</span>
                 <span>Dormir</span>
             </button>
         </div>
