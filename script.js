@@ -225,7 +225,12 @@ async function entrarJuego() {
     } else {
         inicializarJuego();
         const { data: newPlayer, error: insertError } = await db.from('players').insert([{ username: username, game_state: JSON.stringify(gameState), achievements: '[]' }]).select().single();
-        if (insertError) { msgEl.textContent = 'Error al crear personaje.'; msgEl.className = 'msg error'; return; }
+        if (insertError) { 
+    console.error('Error detallado:', insertError);
+    msgEl.textContent = 'Error: ' + insertError.message; 
+    msgEl.className = 'msg error'; 
+    return; 
+}
         currentPlayer = newPlayer;
     }
 
