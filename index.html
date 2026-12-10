@@ -3,111 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Supervivencia Post-Apocalíptica</title>
+    <title>Supervivencia Medieval</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="app">
-        <div id="login-screen" class="screen">
-            <h1>Supervivencia</h1>
-            <p class="subtitle">Sobrevive al mundo post-apocalíptico</p>
-            <div class="login-box">
-                <input type="text" id="username" placeholder="Nombre del superviviente" maxlength="20">
-                <button onclick="entrarJuego()">Comenzar</button>
-                <p id="login-msg" class="msg"></p>
-            </div>
-        </div>
-
-        <div id="game-screen" class="screen hidden">
-            <header class="top-bar">
-                <div class="top-group">
-                    <span class="res-item">🪵<span id="res-wood">0</span></span>
-                    <span class="res-item">🪨<span id="res-stone">0</span></span>
-                    <span class="res-item">🍖<span id="res-food">0</span></span>
-                    <span class="res-item res-total">📊<span id="res-total">0</span>/<span id="res-limit">100</span></span>
-                </div>
-                <div class="top-group top-tools">
-                    <span class="tool-mini" id="tool-hacha">🪓<span class="tool-status">❌</span></span>
-                    <span class="tool-mini" id="tool-pico">⛏️<span class="tool-status">❌</span></span>
-                    <span class="tool-mini" id="tool-martillo">🔨<span class="tool-status">❌</span></span>
-                    <span class="tool-mini" id="tool-arco">🏹<span class="tool-status">❌</span></span>
-                </div>
-                <div class="top-group">
-                    <span class="stat-item health">❤️<span id="stat-health">100</span></span>
-                    <span class="stat-item hunger">🍗<span id="stat-hunger">100</span></span>
-                    <span class="stat-item energy">⚡<span id="stat-energy">500</span></span>
-                </div>
-                <span class="top-weather" id="weather-display">☀️ Soleado</span>
-                <button class="btn-logros" onclick="mostrarLogros()">🏆<span id="logros-count">0</span>/30</button>
-                <span class="top-time">Día <span id="game-day">1</span> <span id="game-time">08:00</span></span>
-                <span id="player-name" class="top-name">Superviviente</span>
-                <button class="btn-logout" onclick="cerrarSesion()">🚪</button>
-            </header>
-
-            <main class="game-main">
-                <div class="left-column">
-                    <div class="canvas-wrapper">
-                        <canvas id="game-canvas"></canvas>
-                    </div>
-                    <div class="controls-hint">
-                        <span>WASD / Flechas: Mover</span>
-                        <span>E: Recolectar / Cosechar</span>
-                        <span>Q: Atacar</span>
-                        <span>Click: Atacar celda</span>
-                    </div>
-                    <div class="log-panel">
-                        <div class="log-header">📜 Registro de eventos</div>
-                        <div id="game-log" class="log-content"></div>
-                    </div>
-                </div>
-
-                <div class="right-column">
-                    <div class="panel actions-panel">
-                        <h3>⚡ Acciones</h3>
-                        <button class="btn-action" onclick="accionRecolectar()">🌲 Recolectar (E)</button>
-                        <button class="btn-action" onclick="accionComer()">🍖 Comer (+10⚡)</button>
-                        <button class="btn-action" onclick="accionConstruir('fogata')">🔥 Fogata (10🪵)</button>
-                        <button class="btn-action" onclick="accionConstruir('antorcha')">🔦 Antorcha (5🪵)</button>
-                        <button class="btn-action" onclick="accionConstruir('muro_madera')">🪵 Muro Madera (8🪵)</button>
-                        <button class="btn-action" onclick="accionConstruir('muro_piedra')">🪨 Muro Piedra (10🪵 15🪨)</button>
-                        <button class="btn-action btn-toggle" onclick="toggleHerramientas()">🔧 Herramientas ▾</button>
-                        <div id="submenu-herramientas" class="submenu hidden">
-                            <button class="btn-action btn-sub" onclick="accionConstruir('hacha')">🪓 Hacha (5🪵 3🪨)</button>
-                            <button class="btn-action btn-sub" onclick="accionConstruir('pico')">⛏️ Pico (5🪵 5🪨)</button>
-                            <button class="btn-action btn-sub" onclick="accionConstruir('martillo')">🔨 Martillo (3🪵 7🪨)</button>
-                            <button class="btn-action btn-sub" onclick="accionConstruir('arco')">🏹 Arco (8🪵 2🪨)</button>
-                        </div>
-                        <button class="btn-action" onclick="accionConstruir('mesa')">🔧 Mesa (15🪵 10🪨)</button>
-                        <button class="btn-action btn-sleep" onclick="accionDormir()">😴 Dormir</button>
-                    </div>
-
-                    <div id="crafting-panel" class="panel crafting-panel hidden">
-                        <h3>🔧 Construir <span class="crafting-hint" id="crafting-zone-info">(zona)</span></h3>
-                        <div id="crafting-list"></div>
-                    </div>
-
-                    <div id="farm-panel" class="panel farm-panel hidden">
-                        <h3>🌾 Campo de cultivo</h3>
-                        <div id="farm-info"></div>
-                        <button id="btn-plantar" class="btn-action" onclick="accionPlantar()">🌱 Plantar (2🍖)</button>
-                        <button id="btn-cosechar" class="btn-action" onclick="accionCosechar()">🌾 Cosechar</button>
-                    </div>
-                </div>
-            </main>
-        </div>
-
-        <div id="modal-logros" class="modal-overlay hidden">
-            <div class="modal-box">
-                <div class="modal-header">
-                    <h3>🏆 Logros (<span id="modal-logros-count">0</span>/30)</h3>
-                    <button class="modal-close" onclick="cerrarLogros()">✕</button>
-                </div>
-                <div class="modal-body" id="logros-list"></div>
-            </div>
+    <div id="login-screen">
+        <h1>Supervivencia Medieval</h1>
+        <p class="subtitle">Construí tu aldea desde cero</p>
+        <div class="login-box">
+            <input type="text" id="username" placeholder="Nombre del colono" maxlength="20">
+            <button onclick="iniciarJuego()">Comenzar</button>
+            <p id="login-msg"></p>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <div id="game-screen" class="hidden">
+        <header id="hud">
+            <div class="hud-group">
+                <span class="resource">🪵 <span id="res-madera">0</span></span>
+                <span class="resource">🪨 <span id="res-piedra">0</span></span>
+                <span class="resource">🌾 <span id="res-trigo">0</span></span>
+                <span class="resource">🍞 <span id="res-pan">0</span></span>
+            </div>
+            <div class="hud-group">
+                <span class="stat">❤️ <span id="stat-vida">100</span></span>
+                <span class="stat">⚡ <span id="stat-energia">100</span></span>
+                <span class="stat">🍖 <span id="stat-hambre">100</span></span>
+            </div>
+            <div class="hud-group">
+                <span id="dia-info">Día 1</span>
+                <span id="hora-info">08:00</span>
+                <span id="clima-info">☀️ Soleado</span>
+            </div>
+            <div class="hud-group">
+                <span id="colono-nombre">Colono</span>
+                <button onclick="abrirMenu()">☰ Menú</button>
+                <button onclick="cerrarSesion()">🚪 Salir</button>
+            </div>
+        </header>
+
+        <main>
+            <div class="canvas-container">
+                <canvas id="game-canvas"></canvas>
+            </div>
+
+            <div id="panel-acciones">
+                <h3>⚡ Acciones</h3>
+                <button onclick="accionRecolectar()">🌲 Recolectar (E)</button>
+                <button onclick="accionComer()">🍞 Comer</button>
+                <button onclick="accionDormir()">😴 Dormir</button>
+                <button onclick="abrirConstruccion()">🔨 Construir</button>
+            </div>
+
+            <div id="panel-construccion" class="hidden">
+                <h3>🔨 Construir <button class="btn-cerrar" onclick="cerrarConstruccion()">✕</button></h3>
+                <div id="lista-construccion"></div>
+            </div>
+
+            <div id="panel-log">
+                <h3>📜 Registro</h3>
+                <div id="log-content"></div>
+            </div>
+        </main>
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>
